@@ -13,25 +13,25 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@reduxjs/toolkit": "^2.13.0",
+    "@reduxjs/toolkit": "^2.16.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "lucide-react": "^1.64.0",
-    "next": "^16.4.3",
-    "next-intl": "^4.14.9",
+    "lucide-react": "^1.87.0",
+    "next": "^16.5.0",
+    "next-intl": "^4.16.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@biomejs/biome": "^2.6.10",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "babel-plugin-react-compiler": "^1.0.0",
-    "tailwindcss": "^4.3.3",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
 }
