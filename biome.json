@@ -8,13 +8,13 @@
   "files": {
     "includes": [
       "**",
-      "!!.output/**",
-      "!!.tanstack/**",
-      "!!node_modules/**",
+      "!!**/.output",
+      "!!**/.tanstack",
+      "!!**/node_modules",
       "!tailwindcss-animate.css",
       "!!**/routeTree.gen.ts",
-      "!!dist/**",
-      "!!build/**",
+      "!!**/dist",
+      "!!**/build",
       "!**/*.css",
       "!**/*.min.js",
       "!**/*.min.css"
