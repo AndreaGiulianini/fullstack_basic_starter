@@ -22,8 +22,8 @@ A comprehensive, production-ready full-stack starter template designed for moder
 
 ### **Infrastructure & DevOps**
 - **[Docker](https://www.docker.com/)** - Containerization platform with multi-stage builds
-- **[Traefik 3.7](https://doc.traefik.io/traefik/)** - Modern reverse proxy and load balancer
-- **[PostgreSQL 18](https://www.postgresql.org/)** - Robust relational database
+- **[Traefik 3.8](https://doc.traefik.io/traefik/)** - Modern reverse proxy and load balancer
+- **[PostgreSQL 19](https://www.postgresql.org/)** - Robust relational database
 - **[Valkey 9](https://valkey.dev/)** - High-performance in-memory data store (Redis-compatible)
 - **[Elasticsearch 9.5](https://www.elastic.co/elasticsearch/)** - Search and analytics engine
 - **[Kibana 9.5](https://www.elastic.co/kibana/)** - Data visualization and monitoring
