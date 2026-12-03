@@ -8,11 +8,11 @@
   "files": {
     "includes": [
       "**",
-      "!!.next/**",
-      "!!node_modules/**",
+      "!!**/.next",
+      "!!**/node_modules",
       "!tailwindcss-animate.css",
-      "!!dist/**",
-      "!!build/**",
+      "!!**/dist",
+      "!!**/build",
       "!**/*.css",
       "!**/*.min.js",
       "!**/*.min.css"
