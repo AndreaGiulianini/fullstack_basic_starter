@@ -1,4 +1,4 @@
-# Architecture diagram — migration/angular-c# (Angular 22 + ASP.NET Core 10)
+# Architecture diagram — migration/angular-c# (Angular 22 + ASP.NET Core 11)
 #
 # Source of truth: compose.yaml + compose_override/development.yaml
 # Regenerate with ./docs/render.sh
@@ -75,7 +75,7 @@ compose: "Docker Compose — development" {
     icon: ./icons/angular.svg
   }
 
-  api: "api · ASP.NET Core 10 — :5000\nClean Architecture · EF Core 10\nIdentity + JWT · Asp.Versioning /api/v1\nSerilog logs · Swashbuckle" {
+  api: "api · ASP.NET Core 11 — :5000\nClean Architecture · EF Core 11\nIdentity + JWT · Asp.Versioning /api/v1\nSerilog logs · Swashbuckle" {
     class: svc
     icon: ./icons/dotnet.svg
   }
@@ -98,7 +98,7 @@ compose: "Docker Compose — development" {
       icon: ./icons/valkey.svg
     }
 
-    es: "elasticsearch · 9.5.7 — :9200\nindex api-logs-{yyyy.MM.dd}" {
+    es: "elasticsearch · 9.5.7 — :9200\ndata stream logs-api-default" {
       class: store
       icon: ./icons/elasticsearch.svg
       style.stroke: "#2f855a"

@@ -13,8 +13,8 @@ A comprehensive, production-ready full-stack starter template designed for moder
 - **[Vitest](https://vitest.dev/)** - Unit testing framework
 
 ### **Backend**
-- **[ASP.NET Core 10](https://dotnet.microsoft.com/apps/aspnet)** - High-performance, cross-platform web framework
-- **[Entity Framework Core 10](https://docs.microsoft.com/ef/core/)** - Modern object-database mapper
+- **[ASP.NET Core 11](https://dotnet.microsoft.com/apps/aspnet)** - High-performance, cross-platform web framework
+- **[Entity Framework Core 11](https://docs.microsoft.com/ef/core/)** - Modern object-database mapper
 - **[ASP.NET Core Identity](https://docs.microsoft.com/aspnet/core/security/authentication/identity)** - Membership system with JWT authentication
 - **[Serilog](https://serilog.net/)** - Structured logging with Elasticsearch sink
 - **[Swashbuckle](https://github.com/domaindrivendev/Swashbuckle.AspNetCore)** - Swagger/OpenAPI documentation
@@ -49,7 +49,7 @@ Unlike the other branches in this repo, the frontend is a **pure SPA** — there
 2. Traefik matches `PathPrefix(/api)` and forwards it to `api:5000`
 3. The JWT bearer handler validates the token and the session record is read from Postgres
 4. The controller queries Postgres through EF Core and touches the Valkey cache
-5. Serilog writes to the Elasticsearch sink (`api-logs-{yyyy.MM.dd}`)
+5. Serilog writes to the Elasticsearch sink (`logs-api-default` data stream)
 
 The JSON response returns back along the same hops.
 
@@ -220,7 +220,7 @@ fullstack_basic_starter/
 │   │   └── Services/             # Service implementations
 │   ├── Api.sln                   # Solution file
 │   ├── global.json               # .NET SDK version
-│   └── Dockerfile                # Backend container (.NET 10)
+│   └── Dockerfile                # Backend container (.NET 11)
 ├── compose_override/             # Docker Compose environment overrides
 │   ├── development.yaml          # Development services (DB, cache, etc.)
 │   └── production.yaml           # Production configuration

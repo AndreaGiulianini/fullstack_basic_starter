@@ -10,8 +10,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Elastic.Ingest.Elasticsearch;
+using Elastic.Ingest.Elasticsearch.DataStreams;
+using Elastic.Serilog.Sinks;
 using Serilog;
-using Serilog.Sinks.Elasticsearch;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,14 +27,13 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.WithMachineName()
     .Enrich.WithEnvironmentName()
     .WriteTo.Console()
-    .WriteTo.Elasticsearch(new ElasticsearchSinkOptions(
-        new Uri(builder.Configuration["Elasticsearch:Uri"] ?? "http://localhost:9200"))
-    {
-        AutoRegisterTemplate = true,
-        IndexFormat = $"api-logs-{DateTime.UtcNow:yyyy.MM.dd}",
-        NumberOfReplicas = 0,
-        NumberOfShards = 1
-    })
+    .WriteTo.Elasticsearch(
+        [new Uri(builder.Configuration["Elasticsearch:Uri"] ?? "http://localhost:9200")],
+        options =>
+        {
+            options.DataStream = new DataStreamName("logs", "api", "default");
+            options.BootstrapMethod = BootstrapMethod.Silent;
+        })
     .CreateLogger();
 
 builder.Host.UseSerilog();
@@ -170,9 +171,15 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddApiVersioning(options =>
 {
     options.DefaultApiVersion = new Asp.Versioning.ApiVersion(1, 0);
-    options.AssumeDefaultVersionWhenUnspecified = true;
     options.ReportApiVersions = true;
-}).AddMvc();
+    options.ApiVersionReader = new Asp.Versioning.UrlSegmentApiVersionReader();
+})
+.AddMvc()
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
 
 // =============================================================================
 // CONTROLLERS

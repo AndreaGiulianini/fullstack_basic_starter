@@ -1,12 +1,12 @@
 # =============================================================================
-# .NET 10 API Dockerfile
+# .NET 11 API Dockerfile
 # Multi-stage build for development and production
 # =============================================================================
 
 # -----------------------------------------------------------------------------
 # Build stage - Restore and build
 # -----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 
 WORKDIR /src
 
@@ -31,7 +31,7 @@ RUN dotnet publish Api/Api.csproj -c Release -o /app/publish --no-build
 # -----------------------------------------------------------------------------
 # Development stage
 # -----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS development
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS development
 
 WORKDIR /src
 
@@ -56,7 +56,7 @@ CMD ["dotnet", "watch", "run", "--project", "Api/Api.csproj", "--no-launch-profi
 # -----------------------------------------------------------------------------
 # Production stage
 # -----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS production
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS production
 
 WORKDIR /app
 
