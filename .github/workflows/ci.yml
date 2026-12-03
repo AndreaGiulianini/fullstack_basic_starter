@@ -27,13 +27,15 @@ jobs:
         working-directory: frontend
 
   api:
-    name: API — build & boot
+    name: API — build, style & boot
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       # No PHP on the runner: the image is the build, exactly as in production.
       - name: Build the image
         run: docker build -t api-ci ./api
+      - name: Code style
+        run: docker run --rm api-ci vendor/bin/pint --test
       - name: Boot Laravel
         run: |
           docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci php artisan --version

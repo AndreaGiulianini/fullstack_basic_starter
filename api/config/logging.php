@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\ElasticsearchLogger;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -60,7 +61,7 @@ return [
 
         'elasticsearch' => [
             'driver' => 'custom',
-            'via' => App\Logging\ElasticsearchLogger::class,
+            'via' => ElasticsearchLogger::class,
             'index' => env('ELASTICSEARCH_INDEX', 'api-logs'),
             'level' => env('LOG_LEVEL', 'info'),
         ],
