@@ -14,29 +14,29 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@reduxjs/toolkit": "^2.13.0",
+    "@reduxjs/toolkit": "^2.16.0",
     "@tanstack/react-router": "^1.170.46",
-    "@tanstack/react-start": "^1.169.4",
+    "@tanstack/react-start": "^1.170.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "i18next": "^26.5.11",
-    "lucide-react": "^1.64.0",
+    "i18next": "^27.2.10",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.9",
+    "react-i18next": "^18.0.3",
     "react-redux": "^9.3.1",
-    "tailwind-merge": "^3.7.0"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@biomejs/biome": "^2.6.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "nitro": "3.0.261029-rc",
-    "tailwindcss": "^4.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "nitro": "3.0.261103-rc",
+    "tailwindcss": "^4.3.5",
     "typescript": "7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.4.1"
   }
 }
