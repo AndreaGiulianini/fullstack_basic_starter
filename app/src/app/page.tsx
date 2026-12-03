@@ -1,10 +1,12 @@
 import Image from 'next/image'
+import { connection } from 'next/server'
 import { getTranslations } from 'next-intl/server'
 import { Suspense } from 'react'
 import Counter from '@/components/counter/Counter'
 import styles from '@/styles/Home.module.css'
 
 async function fetchServerData() {
+  await connection()
   try {
     const res = await fetch('http://traefik/api/healthcheck/ping', {
       cache: 'no-store'
