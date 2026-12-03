@@ -15,19 +15,19 @@
   "dependencies": {
     "@nuxtjs/color-mode": "^4.1.0",
     "@nuxtjs/google-fonts": "^3.2.0",
-    "@nuxtjs/i18n": "^10.6.0",
+    "@nuxtjs/i18n": "^10.8.0",
     "class-variance-authority": "^0.7.1",
     "pinia": "^4.1.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@nuxt/devtools": "^3.4.4",
+    "@biomejs/biome": "^2.6.10",
+    "@nuxt/devtools": "^4.3.0",
     "@pinia/nuxt": "^1.0.3",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^26.6.6",
-    "@vueuse/nuxt": "^15.0.0",
-    "nuxt": "^4.6.3",
-    "tailwindcss": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@vueuse/nuxt": "^15.1.0",
+    "nuxt": "^4.7.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.14"
   }
