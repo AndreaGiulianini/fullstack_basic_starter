@@ -10,7 +10,7 @@ A comprehensive, production-ready full-stack starter template designed for moder
 - **[Angular Signals](https://angular.dev/guide/signals)** - Fine-grained reactivity for state management
 - **[Standalone Components](https://angular.dev/guide/components)** - Simplified component architecture without NgModules
 - **[Zoneless Change Detection](https://angular.dev/guide/experimental/zoneless)** - Improved performance (default in v22)
-- **[Vitest](https://vitest.dev/)** - Unit testing framework (installed; the `test` target is not wired up yet)
+- **[Vitest](https://vitest.dev/)** - Unit testing framework
 
 ### **Backend**
 - **[ASP.NET Core 10](https://dotnet.microsoft.com/apps/aspnet)** - High-performance, cross-platform web framework
@@ -342,6 +342,9 @@ docker compose -f compose.yaml -f compose_override/development.yaml exec api bas
 
 # Run .NET commands
 docker compose -f compose.yaml -f compose_override/development.yaml exec -T api dotnet build
+
+# Run frontend unit tests
+docker compose -f compose.yaml -f compose_override/development.yaml exec -T app npm run test:ci
 
 # Access Angular container shell
 docker compose -f compose.yaml -f compose_override/development.yaml exec app sh

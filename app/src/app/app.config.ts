@@ -7,7 +7,7 @@ import { authInterceptor } from '@core/interceptors/auth.interceptor';
 import { timeoutInterceptor } from '@core/interceptors/timeout.interceptor';
 
 /**
- * Angular 21 application configuration
+ * Angular 22 application configuration
  * - Zoneless change detection is now default (no need to explicitly configure)
  * - Standalone components by default
  * - Signal-based reactivity
