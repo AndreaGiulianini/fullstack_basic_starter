@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": false,
     "clientKind": "git",
@@ -11,7 +11,6 @@
       "!!**/.output",
       "!!**/.tanstack",
       "!!**/node_modules",
-      "!tailwindcss-animate.css",
       "!!**/routeTree.gen.ts",
       "!!**/dist",
       "!!**/build",
@@ -26,6 +25,9 @@
         "organizeImports": "on"
       }
     }
+  },
+  "tailwind": {
+    "stylesheet": "./app/src/styles/globals.css"
   },
   "linter": {
     "enabled": true,

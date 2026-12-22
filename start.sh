@@ -22,15 +22,16 @@ show_help() {
     echo ""
     echo "Options:"
     echo "  -e, --env ENVIRONMENT    Set environment (development|production) [default: development]"
-    echo "  -w, --watch             Enable watch mode for development"
-    echo "  -c, --clean             Clean build (remove existing containers and images)"
-    echo "  -h, --help              Show this help message"
+    echo "  -w, --watch              Enable watch mode for development"
+    echo "  -c, --clean              Clean build (delete this project's containers and volumes,"
+    echo "                           database included, and rebuild its images from scratch)"
+    echo "  -h, --help               Show this help message"
     echo ""
     echo "Examples:"
-    echo "  $0                      # Start in development mode"
-    echo "  $0 -e production        # Start in production mode"
-    echo "  $0 -w                   # Start in development with watch mode"
-    echo "  $0 -e production -c     # Clean build in production mode"
+    echo "  $0                       # Start in development mode"
+    echo "  $0 -e production         # Start in production mode"
+    echo "  $0 -w                    # Start in development with watch mode"
+    echo "  $0 -c                    # Clean build in development, with an empty database"
     echo ""
 }
 
@@ -44,17 +45,21 @@ validate_environment() {
     fi
 }
 
-# Function to clean up existing containers and images
+# Function to delete the containers and volumes of this project and rebuild its images
 clean_build() {
-    echo -e "${YELLOW}Cleaning up existing containers and images...${NC}"
+    echo -e "${YELLOW}Cleaning up existing containers and volumes...${NC}"
     docker compose $COMPOSE_FLAGS down --volumes --remove-orphans
-    docker system prune -f
+    echo -e "${YELLOW}Rebuilding the images from scratch...${NC}"
+    docker compose $COMPOSE_FLAGS build --no-cache --pull
     echo -e "${GREEN}Cleanup completed!${NC}"
 }
 
 # Function to setup compose files
 setup_compose_files() {
     echo -e "${BLUE}Configuring compose files for ${ENVIRONMENT} environment...${NC}"
+    
+    # Compose reads ENV to pick the image stage: the value set here wins over the one in .env
+    export ENV="$ENVIRONMENT"
     
     # Set compose files array
     COMPOSE_FILES=("compose.yaml" "compose_override/${ENVIRONMENT}.yaml")
@@ -128,4 +133,3 @@ fi
 
 # Start services
 start_services
-
