@@ -17,6 +17,9 @@ request() {
   curl -s -o "$body" -w '%{http_code}' -b "$cookies" -c "$cookies" "$@" || true
 }
 
+# The options that send a JSON body: the curl of Ubuntu 22.04 does not know --json.
+json=(-H 'Content-Type: application/json' -d)
+
 # Check the status code of a request: expect STATUS METHOD PATH [curl options].
 expect() {
   local expected=$1 method=$2 path=$3 code
@@ -24,6 +27,11 @@ expect() {
   code=$(request -X "$method" "${BASE_URL}${path}" "$@")
   [ "$code" = "$expected" ] || fail "$method $path returned $code instead of $expected: $(cat "$body")"
   pass "$method $path returned $code"
+}
+
+# Count the logs that the API has sent to Elasticsearch.
+count_logs() {
+  curl -s "${ES_URL}/logs-api-default/_count" | sed -n 's/.*"count":\([0-9]*\).*/\1/p' || true
 }
 
 echo "Smoke test against ${BASE_URL}"
@@ -35,16 +43,19 @@ for _ in $(seq 1 60); do
 done
 expect 200 GET /api/health/ready
 
+# The logs sent before this test do not count.
+[ "${SKIP_ES:-0}" = "1" ] || logs_before=$(count_logs)
+
 email="smoke-$(date +%s)@example.com"
 password="Smoke-Test-${RANDOM}${RANDOM}"
 credentials="\"email\":\"$email\",\"password\":\"$password\""
 
 expect 401 GET /api/v1/users/me
-expect 200 POST /api/v1/auth/register --json "{$credentials}"
-expect 200 POST "/api/v1/auth/login?useCookies=true" --json "{$credentials}"
+expect 200 POST /api/v1/auth/register "${json[@]}" "{$credentials}"
+expect 200 POST "/api/v1/auth/login?useCookies=true" "${json[@]}" "{$credentials}"
 expect 200 GET /api/v1/users/me
 grep -q "$email" "$body" || fail "GET /api/v1/users/me did not return the new user: $(cat "$body")"
-expect 204 POST /api/v1/auth/logout --json '{}'
+expect 204 POST /api/v1/auth/logout "${json[@]}" '{}'
 expect 401 GET /api/v1/users/me
 
 expect 200 GET /
@@ -56,17 +67,17 @@ else
   expect 200 GET /reference/
 fi
 
-# Elasticsearch takes a while to show the first logs. In production it is an external service.
+# Elasticsearch takes a while to show the new logs. In production it is an external service.
 if [ "${SKIP_ES:-0}" = "1" ]; then
   echo "  skip  logs in Elasticsearch (SKIP_ES=1)"
 else
   for _ in $(seq 1 30); do
-    count=$(curl -s "${ES_URL}/logs-api-default/_count" | sed -n 's/.*"count":\([0-9]*\).*/\1/p' || true)
-    [ "${count:-0}" -gt 0 ] && break
+    logs=$(count_logs)
+    [ "${logs:-0}" -gt "${logs_before:-0}" ] && break
     sleep 4
   done
-  [ "${count:-0}" -gt 0 ] || fail "no logs in Elasticsearch"
-  pass "$count logs in Elasticsearch"
+  [ "${logs:-0}" -gt "${logs_before:-0}" ] || fail "no new logs in Elasticsearch"
+  pass "$((logs - ${logs_before:-0})) new logs in Elasticsearch"
 fi
 
 echo "Smoke test passed."

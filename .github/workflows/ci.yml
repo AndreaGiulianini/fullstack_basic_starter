@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -22,6 +25,8 @@ jobs:
           node-version: 26
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
+      # The file with the English texts must be up to date: the tests compare the translations with it.
+      - run: npm run extract-i18n && git diff --exit-code src/locale
       - run: npm run format:check
       - run: npm test
       - run: npm run build
@@ -53,8 +58,9 @@ jobs:
       # In development the API applies its migrations when it starts.
       - name: Smoke test
         run: bash smoke.sh
-      - name: Build the production images
-        run: ENV=production docker compose build
+      # The databases of the development stack keep running, and serve the production images too.
+      - name: Smoke test of the production images
+        run: ./start.sh -e production && bash populate.sh -e production && SKIP_DOCS=1 bash smoke.sh
       - name: Container logs
         if: failure()
         run: docker compose -f compose.yaml -f compose_override/development.yaml logs --tail=200

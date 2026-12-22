@@ -29,7 +29,7 @@ show_help() {
     echo ""
     echo "Examples:"
     echo "  $0                       # Start in development mode"
-    echo "  $0 -e production         # Start in production mode"
+    echo "  $0 -e production         # Start in production mode, in the background"
     echo "  $0 -w                    # Start in development with watch mode"
     echo "  $0 -c                    # Clean build in development, with an empty database"
     echo ""
@@ -77,7 +77,11 @@ setup_compose_files() {
 start_services() {
     echo -e "${BLUE}Starting services...${NC}"
 
-    if [[ "$WATCH_MODE" == true && "$ENVIRONMENT" == "development" ]]; then
+    if [[ "$ENVIRONMENT" == "production" ]]; then
+        # Without a `down`, only the containers that have changed stop for a moment
+        echo -e "${YELLOW}Starting in the background...${NC}"
+        docker compose $COMPOSE_FLAGS up --build --detach --wait
+    elif [[ "$WATCH_MODE" == true ]]; then
         echo -e "${YELLOW}Starting in watch mode for development...${NC}"
         docker compose $COMPOSE_FLAGS down && docker compose $COMPOSE_FLAGS watch
     else
