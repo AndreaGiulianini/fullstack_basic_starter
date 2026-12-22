@@ -317,7 +317,7 @@ We welcome contributions! Here's how you can help:
 
 ## **📄 License**
 
-This project is licensed under the **MIT License**.
+This project is licensed under the **[MIT License](LICENSE)**.
 
 ## **🙏 Acknowledgments**
 
