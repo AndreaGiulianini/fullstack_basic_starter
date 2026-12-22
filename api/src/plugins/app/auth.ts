@@ -8,30 +8,38 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import fp from 'fastify-plugin'
 import { ENVIRONMENT, ERROR_MESSAGES, SECURITY } from '../../config/constants.ts'
 import { env } from '../../config/env.ts'
-import { account, user } from '../../db/schema.ts'
-import { nameSchema } from '../../schemas/users.ts'
+import { account, type User, user } from '../../db/schema.ts'
+import { profileSchema } from '../../schemas/users.ts'
 
 // =============================================================================
 // BETTER AUTH CONFIGURATION
 // =============================================================================
 
 /**
- * Better Auth checks the email and the password of its users, but accepts any name
+ * Better Auth checks the email and the password of its users, but accepts any name and image
  */
-const checkName = async ({ name }: { name?: string }) => {
-  if (name === undefined) {
-    return
-  }
-
-  const result = nameSchema.safeParse(name)
+const checkProfile = async ({ name, image }: { name?: string; image?: string | null }) => {
+  const result = profileSchema.safeParse({ name, image })
   if (!result.success) {
-    throw new APIError('BAD_REQUEST', { message: result.error.issues[0].message })
+    throw new APIError('BAD_REQUEST', { code: 'VALIDATION_ERROR', message: result.error.issues[0].message })
   }
-  return { data: { name: result.data } }
+  return { data: result.data }
 }
 
-const createAuth = ({ db, valkey, log }: FastifyInstance) =>
-  betterAuth({
+const createAuth = ({ db, valkey, log }: FastifyInstance) => {
+  /**
+   * No mail provider in the starter: replace this with a real one. The links
+   * are credentials, so they are only logged in development
+   */
+  const sendLink = async ({ id, email }: Pick<User, 'id' | 'email'>, subject: string, link: string) => {
+    if (env.ENV === ENVIRONMENT.DEVELOPMENT) {
+      log.info({ to: email, link }, subject)
+    } else {
+      log.warn({ userId: id }, `${subject}: not sent, because no mail provider is configured`)
+    }
+  }
+
+  return betterAuth({
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: { user, account },
@@ -50,27 +58,28 @@ const createAuth = ({ db, valkey, log }: FastifyInstance) =>
       minPasswordLength: SECURITY.PASSWORD_MIN_LENGTH,
       maxPasswordLength: SECURITY.PASSWORD_MAX_LENGTH,
       revokeSessionsOnPasswordReset: true,
-      // No mail provider in the starter: replace this with a real one. The link
-      // is a credential, so it is only logged in development
-      sendResetPassword: async ({ user, url }) => {
-        if (env.ENV === ENVIRONMENT.DEVELOPMENT) {
-          log.info({ resetLink: url }, 'Password reset link')
-        } else {
-          log.warn({ userId: user.id }, 'Password reset requested, but no mail provider is configured')
-        }
-      }
+      sendResetPassword: ({ user, url }) => sendLink(user, 'Password reset link', url)
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendVerificationEmail: ({ user, url }) => sendLink(user, 'Email confirmation link', url)
     },
     databaseHooks: {
-      user: { create: { before: checkName }, update: { before: checkName } }
+      user: { create: { before: checkProfile }, update: { before: checkProfile } }
     },
     session: {
       expiresIn: SECURITY.SESSION_EXPIRY,
-      updateAge: SECURITY.SESSION_UPDATE_AGE
+      updateAge: SECURITY.SESSION_UPDATE_AGE,
+      // Only POST /api/auth/get-session extends a session, and Better Auth's client sends it from the
+      // browser. Any other request may come from the server of the frontend, which would lose the new cookie
+      deferSessionRefresh: true
     },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BASE_URL,
     advanced: {
-      useSecureCookies: env.ENV === ENVIRONMENT.PRODUCTION
+      useSecureCookies: env.ENV === ENVIRONMENT.PRODUCTION,
+      // No answer waits for its email: the time it takes would tell which addresses have an account
+      backgroundTasks: { handler: () => {} }
     },
     logger: {
       // Better Auth may pass an error after the message, or in its place
@@ -78,6 +87,7 @@ const createAuth = ({ db, valkey, log }: FastifyInstance) =>
         log[level]({ err: [message, ...args].find((arg) => arg instanceof Error) }, String(message))
     }
   })
+}
 
 // =============================================================================
 // AUTHENTICATION PLUGIN
@@ -114,8 +124,8 @@ export default fp(
       const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) })
 
       if (!session) {
-        // Log failed authentication attempt
-        request.log.warn({ event: { category: ['authentication'], outcome: 'failure' } }, 'No valid session')
+        // Not a warning: it happens at every page that a guest opens
+        request.log.debug({ event: { category: ['authentication'], outcome: 'failure' } }, 'No valid session')
         throw fastify.httpErrors.unauthorized(ERROR_MESSAGES.AUTHENTICATION_REQUIRED)
       }
 

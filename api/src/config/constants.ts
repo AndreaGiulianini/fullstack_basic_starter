@@ -48,7 +48,6 @@ export const HTTP_STATUS = {
 
 export const ERROR_MESSAGES = {
   AUTHENTICATION_REQUIRED: 'Authentication required',
-  USER_NOT_FOUND: 'User not found',
   VALIDATION_FAILED: 'Validation failed'
 } as const
 
