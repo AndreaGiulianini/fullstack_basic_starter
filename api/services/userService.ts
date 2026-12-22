@@ -1,70 +1,42 @@
+import { APIError } from 'better-auth/api'
 import { eq } from 'drizzle-orm'
-import { AppError, ConflictError, NotFoundError } from '../utils/appError'
-import { DB_QUERY_LIMITS, ERROR_MESSAGES, HTTP_STATUS } from '../utils/constants'
-import db, { auth } from '../utils/db'
-import {
-  type CreateUserData,
-  createUserBodySchema,
-  emailSchema,
-  type UpdateUserData,
-  type User,
-  user
-} from '../utils/schemas'
-import { validateData } from '../utils/validation'
+import { AppError, ConflictError, NotFoundError } from '../utils/appError.ts'
+import { auth } from '../utils/auth.ts'
+import { DB_QUERY_LIMITS, ERROR_MESSAGES } from '../utils/constants.ts'
+import db from '../utils/db.ts'
+import { type CreateUserData, type UpdateUserData, type User, user } from '../utils/schemas/index.ts'
 
 // =============================================================================
 // USER SERVICE - DIRECT DRIZZLE ACCESS
 // Simplified service layer with direct database access
-// No more repository abstraction - cleaner and more performant
 // Error handling is done by middleware - services just throw errors
 // =============================================================================
 
 /**
- * Create a new user via Better-Auth
+ * Create a new user via Better Auth
  */
 export async function createUser(data: CreateUserData): Promise<User> {
-  // Validate input data
-  const validatedData = validateData(createUserBodySchema, data)
-
   // Check if user already exists
-  const existingUser = await findUserByEmail(validatedData.email)
+  const existingUser = await findUserByEmail(data.email)
   if (existingUser) {
     throw new ConflictError(ERROR_MESSAGES.USER_ALREADY_EXISTS)
   }
 
-  // Create user via Better-Auth API for secure password handling
-  const result = await auth.api.signUpEmail({
-    body: {
-      name: validatedData.name,
-      email: validatedData.email,
-      password: validatedData.password
+  // Create user via Better Auth API for secure password handling
+  const result = await auth.api.signUpEmail({ body: data }).catch((error) => {
+    if (error instanceof APIError) {
+      throw new AppError(error.message, error.statusCode)
     }
+    throw error
   })
 
-  if (!result.user) {
-    throw new AppError(ERROR_MESSAGES.DATABASE_OPERATION_FAILED, HTTP_STATUS.INTERNAL_SERVER_ERROR)
-  }
-
-  // Return standardized User type
-  return {
-    id: result.user.id,
-    name: result.user.name,
-    email: result.user.email,
-    emailVerified: result.user.emailVerified,
-    image: result.user.image || null,
-    createdAt: result.user.createdAt,
-    updatedAt: result.user.updatedAt
-  }
+  return { ...result.user, image: result.user.image ?? null }
 }
 
 /**
  * Find user by ID
  */
 export async function findUserById(id: string): Promise<User | undefined> {
-  if (!id?.trim()) {
-    throw new AppError(ERROR_MESSAGES.INVALID_USER_ID, HTTP_STATUS.BAD_REQUEST)
-  }
-
   const [foundUser] = await db.select().from(user).where(eq(user.id, id)).limit(DB_QUERY_LIMITS.SINGLE_RECORD)
   return foundUser
 }
@@ -73,86 +45,45 @@ export async function findUserById(id: string): Promise<User | undefined> {
  * Find user by email
  */
 export async function findUserByEmail(email: string): Promise<User | undefined> {
-  // Validate email format
-  const validatedEmail = validateData(emailSchema, email)
-
-  const [foundUser] = await db
-    .select()
-    .from(user)
-    .where(eq(user.email, validatedEmail))
-    .limit(DB_QUERY_LIMITS.SINGLE_RECORD)
+  const [foundUser] = await db.select().from(user).where(eq(user.email, email)).limit(DB_QUERY_LIMITS.SINGLE_RECORD)
   return foundUser
 }
 
 /**
- * Update user data (excluding password - use Better-Auth for that)
+ * Update user data (excluding password - use Better Auth for that)
  */
-export async function updateUser(id: string, data: Partial<UpdateUserData>): Promise<User> {
-  if (!id?.trim()) {
-    throw new AppError(ERROR_MESSAGES.INVALID_USER_ID, HTTP_STATUS.BAD_REQUEST)
-  }
-
-  // Check if user exists
-  const existingUser = await findUserById(id)
-  if (!existingUser) {
-    throw new NotFoundError(ERROR_MESSAGES.USER_NOT_FOUND)
-  }
-
-  // Prepare update data (exclude password - handle via Better-Auth)
-  const updateData: Partial<UpdateUserData> = {}
-
-  if (data.name !== undefined) {
-    updateData.name = data.name
-  }
-
-  if (data.email !== undefined) {
-    // Validate email if provided
-    const validatedEmail = validateData(emailSchema, data.email)
-
-    // Check email uniqueness
-    const emailExists = await findUserByEmail(validatedEmail)
-    if (emailExists && emailExists.id !== id) {
+export async function updateUser(id: string, data: UpdateUserData): Promise<User> {
+  // Check email uniqueness
+  if (data.email) {
+    const emailOwner = await findUserByEmail(data.email)
+    if (emailOwner && emailOwner.id !== id) {
       throw new ConflictError(ERROR_MESSAGES.EMAIL_ALREADY_IN_USE)
     }
-
-    updateData.email = validatedEmail
   }
 
   // Update user directly in database
   const [updatedUser] = await db
     .update(user)
-    .set({
-      ...updateData,
-      updatedAt: new Date()
-    })
+    .set({ ...data, updatedAt: new Date() })
     .where(eq(user.id, id))
     .returning()
 
   if (!updatedUser) {
-    throw new AppError(ERROR_MESSAGES.USER_UPDATE_FAILED, HTTP_STATUS.INTERNAL_SERVER_ERROR)
+    throw new NotFoundError(ERROR_MESSAGES.USER_NOT_FOUND)
   }
 
   return updatedUser
 }
 
 /**
- * Delete user
+ * Delete user (the foreign keys delete the sessions and accounts too)
  */
-export async function deleteUser(id: string): Promise<boolean> {
-  if (!id?.trim()) {
-    throw new AppError(ERROR_MESSAGES.INVALID_USER_ID, HTTP_STATUS.BAD_REQUEST)
-  }
+export async function deleteUser(id: string): Promise<void> {
+  const { rowCount } = await db.delete(user).where(eq(user.id, id))
 
-  // Check if user exists
-  const existingUser = await findUserById(id)
-  if (!existingUser) {
+  if (!rowCount) {
     throw new NotFoundError(ERROR_MESSAGES.USER_NOT_FOUND)
   }
-
-  // Delete via database (Better-Auth handles cascade)
-  const result = await db.delete(user).where(eq(user.id, id))
-
-  return result.rowCount !== null && result.rowCount > 0
 }
 
 /**
@@ -161,8 +92,7 @@ export async function deleteUser(id: string): Promise<boolean> {
 export async function findAllUsers(options: { limit?: number; offset?: number } = {}): Promise<User[]> {
   const { limit = DB_QUERY_LIMITS.DEFAULT_PAGE_SIZE, offset = DB_QUERY_LIMITS.DEFAULT_OFFSET } = options
 
-  const users = await db.select().from(user).limit(limit).offset(offset)
-  return users
+  return db.select().from(user).orderBy(user.createdAt).limit(limit).offset(offset)
 }
 
 /**

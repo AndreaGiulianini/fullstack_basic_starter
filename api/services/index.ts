@@ -1,7 +1,6 @@
 // =============================================================================
 // SERVICES INDEX - DIRECT ACCESS PATTERN
 // Centralized exports for all service functionality
-// Simple, direct, and performant services without repository abstraction
 // =============================================================================
 
 // User service functions
@@ -13,4 +12,4 @@ export {
   findUserById,
   updateUser,
   userExists
-} from './userService'
+} from './userService.ts'

@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "894dbd5b-95ff-472d-9cb5-8f05d4d8c734",
-    "name": "Fullstack Starter API - Better Auth & JWT",
-    "description": "Comprehensive API testing collection for the Fullstack Starter project with Better-Auth JWT integration. Clean architecture with proper error handling and validation.",
+    "name": "Fullstack Starter API",
+    "description": "Requests and tests for the API endpoints. Run them in order: signing in stores the session token that the protected requests send.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "6610193"
   },
@@ -36,7 +36,7 @@
       "key": "authToken",
       "value": "",
       "type": "string",
-      "description": "JWT token from better-auth"
+      "description": "Session token returned by sign-up and sign-in"
     },
     {
       "key": "userId",
@@ -104,18 +104,13 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData).to.have.property('user');",
                   "    pm.expect(jsonData.user).to.have.property('email', pm.variables.get('testEmail'));",
-                  "    ",
-                  "    // Store user ID for future requests",
-                  "    if (jsonData.user && jsonData.user.id) {",
-                  "        pm.collectionVariables.set('userId', jsonData.user.id);",
-                  "    }",
+                  "    pm.collectionVariables.set('userId', jsonData.user.id);",
                   "});",
                   "",
-                  "pm.test('Sets authentication token', function () {",
-                  "    const cookies = pm.cookies.toObject();",
-                  "    if (cookies['better-auth.session_token']) {",
-                  "        pm.collectionVariables.set('authToken', cookies['better-auth.session_token']);",
-                  "    }",
+                  "pm.test('Returns the session token', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "    pm.collectionVariables.set('authToken', jsonData.token);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -159,11 +154,10 @@
                   "    pm.expect(jsonData.user).to.have.property('email');",
                   "});",
                   "",
-                  "pm.test('Sets authentication token', function () {",
-                  "    const cookies = pm.cookies.toObject();",
-                  "    if (cookies['better-auth.session_token']) {",
-                  "        pm.collectionVariables.set('authToken', cookies['better-auth.session_token']);",
-                  "    }",
+                  "pm.test('Returns the session token', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('token');",
+                  "    pm.collectionVariables.set('authToken', jsonData.token);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -217,8 +211,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "Cookie",
-                "value": "better-auth.session_token={{authToken}}",
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
                 "type": "text"
               }
             ],
@@ -226,46 +220,6 @@
               "raw": "{{baseUrl}}/api/auth/get-session",
               "host": ["{{baseUrl}}"],
               "path": ["api", "auth", "get-session"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Sign Out",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response indicates success', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
-                  "});",
-                  "",
-                  "// Clear stored token",
-                  "pm.collectionVariables.set('authToken', '');"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Cookie",
-                "value": "better-auth.session_token={{authToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/sign-out",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "sign-out"]
             }
           },
           "response": []
@@ -283,7 +237,7 @@
                   "",
                   "pm.test('Response indicates success', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
+                  "    pm.expect(jsonData).to.have.property('status', true);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -303,9 +257,9 @@
               "raw": "{\n  \"email\": \"{{testEmail}}\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/auth/forgot-password",
+              "raw": "{{baseUrl}}/api/auth/request-password-reset",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "forgot-password"]
+              "path": ["api", "auth", "request-password-reset"]
             }
           },
           "response": []
@@ -323,8 +277,7 @@
                   "",
                   "pm.test('Response contains error', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', false);",
-                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData).to.have.property('code', 'INVALID_EMAIL_OR_PASSWORD');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -471,8 +424,8 @@
             "method": "GET",
             "header": [
               {
-                "key": "Cookie",
-                "value": "better-auth.session_token={{authToken}}",
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}",
                 "type": "text"
               }
             ],
@@ -604,6 +557,46 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Sign Out",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('Response indicates success', function () {",
+              "    const jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.have.property('success', true);",
+              "});",
+              "",
+              "// Clear stored token",
+              "pm.collectionVariables.set('authToken', '');"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{authToken}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/sign-out",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "sign-out"]
+        }
+      },
+      "response": []
     }
   ],
   "event": [
@@ -630,5 +623,8 @@
         ]
       }
     }
-  ]
+  ],
+  "protocolProfileBehavior": {
+    "disableCookies": true
+  }
 }
