@@ -45,6 +45,14 @@ validate_environment() {
     fi
 }
 
+# Function to generate the key that encrypts the sessions, as `php artisan key:generate` does
+generate_app_key() {
+    if grep -qs '^APP_KEY=$' .env; then
+        sed -i.bak "s|^APP_KEY=$|APP_KEY=base64:$(openssl rand -base64 32)|" .env && rm .env.bak
+        echo -e "${GREEN}APP_KEY generated in .env${NC}"
+    fi
+}
+
 # Function to delete the containers and volumes of this project and rebuild its images
 clean_build() {
     echo -e "${YELLOW}Cleaning up existing containers and volumes...${NC}"
@@ -57,26 +65,26 @@ clean_build() {
 # Function to setup compose files
 setup_compose_files() {
     echo -e "${BLUE}Configuring compose files for ${ENVIRONMENT} environment...${NC}"
-    
+
     # Compose reads ENV to pick the image stage: the value set here wins over the one in .env
     export ENV="$ENVIRONMENT"
-    
+
     # Set compose files array
     COMPOSE_FILES=("compose.yaml" "compose_override/${ENVIRONMENT}.yaml")
-    
+
     # Build the -f flags
     COMPOSE_FLAGS=""
     for file in "${COMPOSE_FILES[@]}"; do
         COMPOSE_FLAGS="$COMPOSE_FLAGS -f $file"
     done
-    
+
     echo -e "${GREEN}Using compose files: ${COMPOSE_FILES[*]}${NC}"
 }
 
 # Function to start services
 start_services() {
     echo -e "${BLUE}Starting services...${NC}"
-    
+
     if [[ "$WATCH_MODE" == true && "$ENVIRONMENT" == "development" ]]; then
         echo -e "${YELLOW}Starting in watch mode for development...${NC}"
         docker compose $COMPOSE_FLAGS down && docker compose $COMPOSE_FLAGS watch
@@ -125,6 +133,9 @@ validate_environment
 
 # Setup compose files
 setup_compose_files
+
+# Generate the application key at the first start
+generate_app_key
 
 # Clean build if requested
 if [[ "$CLEAN_BUILD" == true ]]; then

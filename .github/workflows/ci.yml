@@ -10,43 +10,36 @@ concurrency:
 
 jobs:
   frontend:
-    name: Frontend — lint, typecheck & build
+    name: Frontend — lint, typecheck, tests & build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 26
       - run: npm ci --no-audit --no-fund
-        working-directory: frontend
-      - run: npm run lint
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
+      - run: npx biome ci .
       - run: npm run typecheck
-        working-directory: frontend
+      - run: npm test
+      - run: npm run build
 
   api:
-    name: API — build, style, tests & boot
+    name: API — style, types & tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       # No PHP on the runner: every check runs in the image.
       - name: Build the image
-        run: docker build --target image-development -t api-ci ./api
+        run: docker build --target image-development -t api ./api
       - name: Code style
-        run: docker run --rm api-ci vendor/bin/pint --test
+        run: docker run --rm api composer lint:check
+      - name: Static analysis
+        run: docker run --rm api composer types:check
       - name: Tests
-        run: |
-          docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci php artisan test
-      - name: Boot Laravel
-        run: |
-          docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci php artisan --version
-      - name: Routes register
-        run: |
-          docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci \
-            php artisan route:list --json > routes.json
-          python3 -c "import json;r=json.load(open('routes.json'));assert len(r)>0,'no routes';print(len(r),'routes')"
+        run: docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api composer test
 
   stack:
     name: Stack — smoke test
@@ -54,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Prepare environment
-        run: cp .env.placeholder .env
+        run: sed "s|^APP_KEY=$|APP_KEY=base64:$(openssl rand -base64 32)|" .env.placeholder > .env
       - name: Start the stack
         run: docker compose -f compose.yaml -f compose_override/development.yaml up -d --build --wait
       - name: Run database migrations

@@ -1,7 +1,6 @@
 services:
   traefik:
     image: "traefik:3.8.3"
-    container_name: traefik
     environment:
       TRAEFIK_PROVIDERS_DOCKER: "true"
       TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT: "false"
@@ -22,41 +21,40 @@ services:
     build:
       context: ./frontend
       target: "image-${ENV}"
-    image: frontend
-    container_name: frontend
     labels:
       - traefik.enable=true
       - traefik.http.routers.frontend.rule=PathPrefix(`/`)
       - traefik.http.services.frontend.loadbalancer.server.port=3000
     environment:
       TZ: Europe/Rome
-      NUXT_PUBLIC_ENVIRONMENT: "${ENV}"
+      NUXT_API_URL: "http://api:5000"
     restart: unless-stopped
 
   api:
     build:
       context: ./api
       target: "image-${ENV}"
-    image: api
-    container_name: api
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=PathPrefix(`/api`)
       - traefik.http.routers.reference.rule=PathPrefix(`/reference`)
       - traefik.http.services.api.loadbalancer.server.port=5000
     environment:
-      APP_URL: "${BASE_URL:-http://localhost}"
       APP_KEY: "${APP_KEY}"
+      APP_URL: "${APP_URL}"
       DB_HOST: "${DB_HOST}"
-      DB_USER: "${DB_USER}"
-      DB_PASS: "${DB_PASS}"
-      DB_NAME: "${DB_NAME}"
       DB_PORT: "${DB_PORT}"
-      VALKEY_HOST: "${VALKEY_HOST}"
-      VALKEY_PASS: "${VALKEY_PASS}"
-      VALKEY_PORT: "${VALKEY_PORT}"
+      DB_DATABASE: "${DB_DATABASE}"
+      DB_USERNAME: "${DB_USERNAME}"
+      DB_PASSWORD: "${DB_PASSWORD}"
+      REDIS_HOST: "${REDIS_HOST}"
+      REDIS_PORT: "${REDIS_PORT}"
+      REDIS_PASSWORD: "${REDIS_PASSWORD}"
       ELASTICSEARCH_HOST: "${ELASTICSEARCH_HOST}"
       ELASTICSEARCH_PORT: "${ELASTICSEARCH_PORT}"
-      ELASTICSEARCH_USERNAME: "${ELASTICSEARCH_USERNAME:-}"
-      ELASTICSEARCH_PASSWORD: "${ELASTICSEARCH_PASSWORD:-}"
+      ELASTICSEARCH_USERNAME: "${ELASTICSEARCH_USERNAME}"
+      ELASTICSEARCH_PASSWORD: "${ELASTICSEARCH_PASSWORD}"
+    # Traefik waits for the first health check of the image, by default 30 seconds after the start.
+    healthcheck:
+      interval: 5s
     restart: unless-stopped

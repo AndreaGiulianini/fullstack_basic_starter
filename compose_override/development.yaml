@@ -18,8 +18,6 @@ services:
           target: /home/node/frontend
         - action: rebuild
           path: ./frontend/package.json
-    depends_on:
-      - postgres_db
 
   api:
     develop:
@@ -36,30 +34,26 @@ services:
         condition: service_started
       elasticsearch:
         condition: service_healthy
-    healthcheck:
-      interval: 5s
 
   postgres_db:
     image: "postgres:19.0"
-    container_name: postgres_db
     environment:
-      POSTGRES_USER: "${DB_USER}"
-      POSTGRES_PASSWORD: "${DB_PASS}"
-      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USERNAME}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      POSTGRES_DB: "${DB_DATABASE}"
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - "pgdata:/var/lib/postgresql"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
   valkey:
     image: "valkey/valkey:9"
-    container_name: valkey
-    command: valkey-server --port 6379 --cluster-enabled no --requirepass ${VALKEY_PASS}
+    command: valkey-server --port 6379 --cluster-enabled no --requirepass ${REDIS_PASSWORD}
     restart: unless-stopped
     ports:
       - "127.0.0.1:6379:6379"
@@ -68,7 +62,6 @@ services:
 
   elasticsearch:
     image: "docker.elastic.co/elasticsearch/elasticsearch:9.6.0"
-    container_name: elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -85,7 +78,6 @@ services:
 
   kibana:
     image: "docker.elastic.co/kibana/kibana:9.6.0"
-    container_name: kibana
     environment:
       - "ELASTICSEARCH_HOSTS=http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
       - xpack.security.enabled=false

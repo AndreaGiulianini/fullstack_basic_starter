@@ -3,4 +3,4 @@
 set -eu
 
 # Apply the pending Laravel migrations inside the api container.
-docker exec api php artisan migrate --force
+docker compose exec -T api php artisan migrate --force

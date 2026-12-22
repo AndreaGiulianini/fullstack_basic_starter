@@ -1,5 +1,10 @@
 {
-    "biome.configurationPath": "biome.json",
-    "biome.suggestInstallingGlobally": true,
-    "biome.lsp.bin": "./frontend/node_modules/.bin/biome", //TODO: fix
+  "biome.lsp.bin": {
+    "darwin-arm64": "./frontend/node_modules/@biomejs/cli-darwin-arm64/biome",
+    "darwin-x64": "./frontend/node_modules/@biomejs/cli-darwin-x64/biome",
+    "linux-arm64": "./frontend/node_modules/@biomejs/cli-linux-arm64/biome",
+    "linux-x64": "./frontend/node_modules/@biomejs/cli-linux-x64/biome",
+    "win32-arm64": "./frontend/node_modules/@biomejs/cli-win32-arm64/biome.exe",
+    "win32-x64": "./frontend/node_modules/@biomejs/cli-win32-x64/biome.exe"
   }
+}
