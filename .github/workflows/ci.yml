@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -56,8 +59,9 @@ jobs:
         run: docker compose exec -T api npm test
       - name: Smoke test
         run: bash smoke.sh
-      - name: Build the production images
-        run: ENV=production docker compose build
+      # The databases of the development stack keep running, and serve the production images too.
+      - name: Smoke test of the production images
+        run: ./start.sh -e production && bash populate.sh && bash smoke.sh
       - name: Container logs
         if: failure()
         run: docker compose -f compose.yaml -f compose_override/development.yaml logs --tail=200
