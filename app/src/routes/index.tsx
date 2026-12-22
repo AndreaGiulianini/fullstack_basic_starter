@@ -10,15 +10,20 @@ type HealthcheckPayload = {
 }
 
 const fetchHealthcheck = createServerFn({ method: 'GET' }).handler(async () => {
-  const res = await fetch('http://traefik/api/healthcheck/ping')
-  if (!res.ok) {
-    return { ok: false as const, status: res.status }
+  try {
+    const res = await fetch('http://traefik/api/healthcheck/ping') // Use traefik for server call, /api on client side
+    if (!res.ok) {
+      return { ok: false as const, status: res.status }
+    }
+    const contentType = res.headers.get('content-type')
+    if (!contentType?.includes('application/json')) {
+      return { ok: false as const, status: res.status }
+    }
+    return { ok: true as const, payload: (await res.json()) as HealthcheckPayload }
+  } catch (error) {
+    console.error('Failed to fetch healthcheck:', error)
+    return { ok: false as const, status: 'unreachable' as const }
   }
-  const contentType = res.headers.get('content-type')
-  if (!contentType?.includes('application/json')) {
-    return { ok: false as const, status: res.status }
-  }
-  return { ok: true as const, payload: (await res.json()) as HealthcheckPayload }
 })
 
 export const Route = createFileRoute('/')({
@@ -42,10 +47,7 @@ function HomePage() {
 
       <footer className={styles.footer}>
         <a href='https://tanstack.com' target='_blank' rel='noopener noreferrer'>
-          Powered by{' '}
-          <span className={styles.logo}>
-            <img src='/vercel.svg' alt='Vercel Logo' width={72} height={16} />
-          </span>
+          Powered by TanStack
         </a>
       </footer>
     </div>

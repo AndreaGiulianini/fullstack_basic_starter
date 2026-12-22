@@ -1,7 +1,6 @@
 node_modules
 .output
 .tanstack
-.vinxi
 dist
 build
 .next

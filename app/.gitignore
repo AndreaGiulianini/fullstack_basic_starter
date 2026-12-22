@@ -11,11 +11,7 @@
 # tanstack start / vite
 /.output/
 /.tanstack/
-/.vinxi/
 /dist/
-
-# auto-generated route tree
-/src/routeTree.gen.ts
 
 # production
 /build

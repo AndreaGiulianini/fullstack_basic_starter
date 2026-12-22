@@ -1,17 +1,23 @@
 FROM node:26-slim AS base
 WORKDIR /home/node/app
-ENV PATH=/home/node/app/node_modules/.bin:$PATH
 COPY package*.json ./
-RUN npm install --no-audit --loglevel info && npm cache clean --force
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 COPY ./ ./
-
-FROM base AS base-remote
-ARG VITE_PUBLIC_ENVIRONMENT
-RUN echo 'VITE_PUBLIC_ENVIRONMENT=${VITE_PUBLIC_ENVIRONMENT}' > /home/node/app/.env
-RUN npm run build
 
 FROM base AS image-development
 CMD [ "npm", "run", "dev" ]
 
-FROM base-remote AS image-production
+FROM base AS build
+ARG VITE_PUBLIC_ENVIRONMENT
+ENV VITE_PUBLIC_ENVIRONMENT=${VITE_PUBLIC_ENVIRONMENT}
+RUN npm run build
+
+# Nitro bundles its dependencies, so the output runs without node_modules
+FROM node:26-slim AS image-production
+WORKDIR /home/node/app
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=build /home/node/app/.output ./.output
+USER node
+EXPOSE 3000
 CMD [ "node", ".output/server/index.mjs" ]

@@ -1,9 +1,5 @@
-/// <reference types="vite/client" />
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { Provider as ReduxProvider } from 'react-redux'
-import '@/i18n'
-import { reduxStore } from '@/redux/store'
 import appCss from '@/styles/globals.css?url'
 
 export const Route = createRootRoute({
@@ -16,18 +12,9 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: 'stylesheet', href: appCss }]
   }),
-  component: RootComponent
+  shellComponent: RootDocument,
+  component: Outlet
 })
-
-function RootComponent() {
-  return (
-    <RootDocument>
-      <ReduxProvider store={reduxStore}>
-        <Outlet />
-      </ReduxProvider>
-    </RootDocument>
-  )
-}
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

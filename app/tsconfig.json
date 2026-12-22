@@ -19,6 +19,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/vite-env.d.ts", "**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", ".output", ".vinxi", ".tanstack"]
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", ".output", ".tanstack"]
 }
