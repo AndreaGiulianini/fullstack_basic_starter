@@ -3,6 +3,5 @@ node_modules
 .gitignore
 .env
 .env.*
-!.env.example
 *.log
 .DS_Store

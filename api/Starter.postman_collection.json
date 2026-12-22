@@ -28,11 +28,6 @@
       "type": "string"
     },
     {
-      "key": "testEmail2",
-      "value": "test2@example.com",
-      "type": "string"
-    },
-    {
       "key": "authToken",
       "value": "",
       "type": "string",
@@ -42,19 +37,14 @@
       "key": "userId",
       "value": "",
       "type": "string"
-    },
-    {
-      "key": "createdUserId",
-      "value": "",
-      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Health Check",
+      "name": "Health",
       "item": [
         {
-          "name": "Ping - Basic Health Check",
+          "name": "Health Check",
           "event": [
             {
               "listen": "test",
@@ -64,9 +54,9 @@
                   "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test('Response has success property', function () {",
+                  "pm.test('The services are up', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
+                  "    pm.expect(jsonData).to.have.property('status', 'ok');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -77,9 +67,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/healthcheck/ping",
+              "raw": "{{baseUrl}}/api/health",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "healthcheck", "ping"]
+              "path": ["api", "health"]
             }
           },
           "response": []
@@ -128,6 +118,46 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"{{testName}}\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-up/email",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "sign-up", "email"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign Up - Invalid Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Response contains error', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.have.property('message');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{testName}}\",\n  \"email\": \"invalid-email\",\n  \"password\": \"{{testPassword}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/auth/sign-up/email",
@@ -310,7 +340,7 @@
       "name": "Users",
       "item": [
         {
-          "name": "Create User (Direct API)",
+          "name": "Get Current User - Authenticated",
           "event": [
             {
               "listen": "test",
@@ -322,98 +352,8 @@
                   "",
                   "pm.test('Response contains user data', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
-                  "    pm.expect(jsonData).to.have.property('data');",
-                  "    pm.expect(jsonData.data).to.have.property('email', pm.variables.get('testEmail2'));",
-                  "    ",
-                  "    // Store created user ID",
-                  "    if (jsonData.data && jsonData.data.id) {",
-                  "        pm.collectionVariables.set('createdUserId', jsonData.data.id);",
-                  "    }",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Another Test User\",\n  \"email\": \"{{testEmail2}}\",\n  \"password\": \"{{testPassword}}\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/users",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "users"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Create User - Invalid Email",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 400', function () {",
-                  "    pm.response.to.have.status(400);",
-                  "});",
-                  "",
-                  "pm.test('Response contains validation error', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', false);",
-                  "    pm.expect(jsonData).to.have.property('error');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"invalid-email\",\n  \"password\": \"{{testPassword}}\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/users",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "users"]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get User by ID - Authenticated",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status code is 200', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "",
-                  "pm.test('Response contains user data', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
-                  "    pm.expect(jsonData).to.have.property('data');",
-                  "    pm.expect(jsonData.data).to.have.property('id');",
-                  "    pm.expect(jsonData.data).to.have.property('email');",
+                  "    pm.expect(jsonData).to.have.property('id', pm.collectionVariables.get('userId'));",
+                  "    pm.expect(jsonData).to.have.property('email', pm.variables.get('testEmail'));",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -430,15 +370,15 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/me",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}"]
+              "path": ["api", "users", "me"]
             }
           },
           "response": []
         },
         {
-          "name": "Get User by ID - Unauthenticated",
+          "name": "Get Current User - Unauthenticated",
           "event": [
             {
               "listen": "test",
@@ -450,8 +390,8 @@
                   "",
                   "pm.test('Response contains authentication error', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', false);",
-                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData).to.have.property('statusCode', 401);",
+                  "    pm.expect(jsonData).to.have.property('message', 'Authentication required');",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -462,9 +402,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/users/me",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}"]
+              "path": ["api", "users", "me"]
             }
           },
           "response": []
@@ -472,7 +412,7 @@
       ]
     },
     {
-      "name": "Testing",
+      "name": "Counter",
       "item": [
         {
           "name": "Identity Count - Valid",
@@ -487,7 +427,6 @@
                   "",
                   "pm.test('Response contains amount', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', true);",
                   "    pm.expect(jsonData).to.have.property('amount', 5);",
                   "});"
                 ],
@@ -528,8 +467,8 @@
                   "",
                   "pm.test('Response contains validation error', function () {",
                   "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData).to.have.property('success', false);",
-                  "    pm.expect(jsonData).to.have.property('error');",
+                  "    pm.expect(jsonData).to.have.property('statusCode', 400);",
+                  "    pm.expect(jsonData.details[0]).to.have.property('field', 'amount');",
                   "});"
                 ],
                 "type": "text/javascript"
