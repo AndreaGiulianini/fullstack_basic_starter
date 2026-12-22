@@ -2,35 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\CreateUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
-use App\Models\User;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
     /**
-     * POST /api/users — create a user.
+     * Display the authenticated user.
      */
-    public function store(CreateUserRequest $request): JsonResponse
+    public function show(Request $request): UserResource
     {
-        $user = User::create($request->validated());
-
-        return response()->json([
-            'success' => true,
-            'data' => UserResource::make($user),
-            'message' => 'User created successfully',
-        ]);
+        return UserResource::make($request->user());
     }
 
     /**
-     * GET /api/users/{user} — fetch a user (auth:sanctum).
+     * Update the authenticated user.
      */
-    public function show(User $user): JsonResponse
+    public function update(UpdateUserRequest $request): UserResource
     {
-        return response()->json([
-            'success' => true,
-            'data' => UserResource::make($user),
-        ]);
+        $request->user()->update($request->validated());
+
+        return UserResource::make($request->user());
     }
 }

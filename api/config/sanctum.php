@@ -18,7 +18,7 @@ return [
     |
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
+    'stateful' => explode(',', (string) env('SANCTUM_STATEFUL_DOMAINS', sprintf(
         '%s%s',
         'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
         Sanctum::currentApplicationUrlWithPort(),
@@ -66,6 +66,19 @@ return [
     */
 
     'token_prefix' => env('SANCTUM_TOKEN_PREFIX', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Sanctum Routes Prefix
+    |--------------------------------------------------------------------------
+    |
+    | Sanctum serves the CSRF cookie at "/{prefix}/csrf-cookie". The prefix
+    | starts with "api" because Traefik only sends the requests for that
+    | path to Laravel: all the others are answered by the frontend.
+    |
+    */
+
+    'prefix' => 'api/sanctum',
 
     /*
     |--------------------------------------------------------------------------

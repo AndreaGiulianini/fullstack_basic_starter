@@ -17,7 +17,7 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'pgsql'),
+    'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
     |--------------------------------------------------------------------------
@@ -61,7 +61,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            ] + (defined(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT') ? [
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ] : []), fn ($value) => $value !== null) : [],
         ],
 
         'mariadb' => [
@@ -81,7 +83,9 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            ] + (defined(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT') ? [
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT'),
+            ] : []), fn ($value) => $value !== null) : [],
         ],
 
         'pgsql' => [
@@ -89,10 +93,9 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
-            // Bridge the compose-provided names (DB_NAME/DB_USER/DB_PASS) to Laravel's.
-            'database' => env('DB_NAME', env('DB_DATABASE', 'laravel')),
-            'username' => env('DB_USER', env('DB_USERNAME', 'root')),
-            'password' => env('DB_PASS', env('DB_PASSWORD', '')),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
@@ -146,7 +149,7 @@ return [
 
     'redis' => [
 
-        'client' => env('REDIS_CLIENT', 'predis'),
+        'client' => env('REDIS_CLIENT', 'phpredis'),
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
@@ -156,10 +159,10 @@ return [
 
         'default' => [
             'url' => env('REDIS_URL'),
-            'host' => env('VALKEY_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
-            'password' => env('VALKEY_PASS', env('REDIS_PASSWORD')),
-            'port' => env('VALKEY_PORT', env('REDIS_PORT', '6379')),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_DB', '0'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
@@ -169,10 +172,10 @@ return [
 
         'cache' => [
             'url' => env('REDIS_URL'),
-            'host' => env('VALKEY_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
-            'password' => env('VALKEY_PASS', env('REDIS_PASSWORD')),
-            'port' => env('VALKEY_PORT', env('REDIS_PORT', '6379')),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
             'database' => env('REDIS_CACHE_DB', '1'),
             'max_retries' => env('REDIS_MAX_RETRIES', 3),
             'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),

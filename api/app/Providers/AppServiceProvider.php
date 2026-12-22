@@ -3,29 +3,56 @@
 namespace App\Providers;
 
 use App\Models\User;
-use Dedoc\Scramble\Scramble;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
     /**
      * Bootstrap any application services.
      */
     public function boot(): void
     {
-        // The default link needs a named web route, which a token API does not have.
+        $this->configureDefaults();
+
+        // The page that asks for the new password belongs to the frontend.
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => config('app.url').'/reset-password?'.http_build_query([
             'token' => $token,
             'email' => $user->email,
         ]));
+    }
 
-        // Traefik routes /reference to this container, so the API docs live there.
-        Scramble::registerUiRoute(path: 'reference');
-        Scramble::registerJsonSpecificationRoute(path: 'reference/openapi.json');
+    /**
+     * Configure default behaviors for production-ready applications.
+     */
+    private function configureDefaults(): void
+    {
+        Date::use(CarbonImmutable::class);
 
-        // Allow viewing the API docs in all environments (this is a starter template).
-        Gate::define('viewApiDocs', fn ($user = null) => true);
+        DB::prohibitDestructiveCommands(
+            app()->isProduction(),
+        );
+
+        Password::defaults(fn (): ?Password => app()->isProduction()
+            ? Password::min(12)
+                ->mixedCase()
+                ->letters()
+                ->numbers()
+                ->symbols()
+                ->uncompromised()
+            : null,
+        );
     }
 }

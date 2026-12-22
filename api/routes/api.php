@@ -1,27 +1,14 @@
 <?php
 
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\HealthcheckController;
+use App\Http\Controllers\IdentityCountController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Health / test
-Route::get('/healthcheck/ping', [HealthcheckController::class, 'ping']);
-Route::post('/identity-count', [HealthcheckController::class, 'identityCount']);
+// Fortify registers the authentication routes: /api/register, /api/login, /api/logout,
+// /api/forgot-password and /api/reset-password (see config/fortify.php).
 
-// Auth (better-auth-compatible paths, backed by Sanctum tokens)
-Route::prefix('auth')->group(function () {
-    Route::post('/sign-up/email', [AuthController::class, 'signUpEmail']);
-    Route::post('/sign-in/email', [AuthController::class, 'signInEmail']);
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/identity-count', IdentityCountController::class);
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::get('/get-session', [AuthController::class, 'getSession']);
-        Route::post('/sign-out', [AuthController::class, 'signOut']);
-    });
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiSingleton('user', UserController::class);
 });
-
-// Users
-Route::post('/users', [UserController::class, 'store']);
-Route::get('/users/{user}', [UserController::class, 'show'])->middleware('auth:sanctum');
