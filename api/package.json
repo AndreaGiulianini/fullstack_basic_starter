@@ -40,6 +40,7 @@
     "pino-pretty": "^13.2.0",
     "typescript": "^7.1.2"
   },
+  "//": "pino-elasticsearch installs its test runner, borp: these versions have no known vulnerabilities",
   "overrides": {
     "borp": {
       "glob": "^15.0.9",
@@ -47,6 +48,6 @@
     }
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   }
 }

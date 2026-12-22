@@ -16,15 +16,20 @@ const userRoutes: FastifyPluginAsyncZod = async (fastify) => {
       tags: ['Users'],
       response: {
         200: userSchema,
-        401: errorSchema,
-        404: errorSchema
+        401: errorSchema
       },
       security: [{ cookieAuth: [] }, { bearerAuth: [] }]
     },
     onRequest: [fastify.authenticate],
-    handler: async (request, reply) => {
+    handler: async (request) => {
       const user = await fastify.usersRepository.findById(request.user.id)
-      return user ?? reply.notFound(ERROR_MESSAGES.USER_NOT_FOUND)
+
+      if (!user) {
+        // The session of a deleted user lasts until it expires
+        throw fastify.httpErrors.unauthorized(ERROR_MESSAGES.AUTHENTICATION_REQUIRED)
+      }
+
+      return user
     }
   })
 }

@@ -14,6 +14,13 @@ export const build = async (t: TestContext) => {
   const app = Fastify()
   await app.register(service)
 
+  // In development the links of the emails are in the logs
+  const info = t.mock.method(app.log, 'info')
+  const lastLink = () => {
+    const logged = info.mock.calls.map(({ arguments: [details] }) => details as { link?: string })
+    return logged.findLast(({ link }) => link)?.link ?? assert.fail('No link in the logs')
+  }
+
   const userIds: string[] = []
 
   const signUp = async () => {
@@ -40,5 +47,5 @@ export const build = async (t: TestContext) => {
     await app.close()
   })
 
-  return { app, signUp }
+  return { app, signUp, lastLink }
 }
