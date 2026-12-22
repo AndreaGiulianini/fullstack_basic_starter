@@ -3,7 +3,7 @@
     v-model="selectedLocale"
     name="language"
     :aria-label="t('Language.select')"
-    class="cursor-pointer rounded-md border bg-background px-3 py-2 text-foreground"
+    class="h-9 cursor-pointer rounded-md border bg-background px-3 text-sm text-foreground"
   >
     <option v-for="{ code, name } in locales" :key="code" :value="code">{{ name }}</option>
   </select>

@@ -1,4 +1,18 @@
 {
+  "Header": {
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout"
+  },
+  "Language": {
+    "select": "Select Language"
+  },
+  "ColorMode": {
+    "select": "Select Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "HomePage": {
     "title": "Welcome to {framework}!",
     "subtitle": "A modern full-stack application built with Nuxt 4",
@@ -17,14 +31,54 @@
     "loading": "Loading",
     "failed": "Failed"
   },
-  "Language": {
-    "select": "Select Language"
+  "Form": {
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "passwordMismatch": "Passwords do not match",
+    "weakPassword": "Choose a stronger password: at least 12 characters, with uppercase and lowercase letters, numbers and symbols, and not found in a known data leak",
+    "tooManyAttempts": "Too many attempts: wait a minute and try again",
+    "invalid": "Check the data you entered and try again",
+    "failed": "Something went wrong, try again"
   },
-  "ColorMode": {
-    "select": "Select Theme",
-    "system": "System",
-    "light": "Light",
-    "dark": "Dark"
+  "Login": {
+    "title": "Login",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "submit": "Login",
+    "wrongCredentials": "Wrong email or password",
+    "noAccount": "Don't have an account?"
+  },
+  "Register": {
+    "title": "Create account",
+    "submit": "Create account",
+    "invalidEmail": "This email address is not valid or already has an account",
+    "hasAccount": "Already have an account?"
+  },
+  "ForgotPassword": {
+    "title": "Forgot password",
+    "description": "Enter your email address and we'll send you a link to reset your password.",
+    "submit": "Send reset link",
+    "sent": "If this address belongs to an account, a link to reset the password has been sent.",
+    "back": "Back to login"
+  },
+  "ResetPassword": {
+    "title": "Reset password",
+    "newPassword": "New password",
+    "submit": "Save password",
+    "changed": "Your password has been changed.",
+    "invalidLink": "This link has expired or was already used: ask for a new one."
+  },
+  "Profile": {
+    "title": "Edit profile",
+    "image": "Profile image URL",
+    "submit": "Save changes",
+    "saved": "Profile updated successfully",
+    "unconfirmed": "Your address {email} is not confirmed yet.",
+    "invalidLink": "The link to confirm {email} is no longer valid.",
+    "resend": "Send the email again",
+    "resent": "Email sent: open its link to confirm your address"
   },
   "ErrorPage": {
     "notFound": "This page does not exist",

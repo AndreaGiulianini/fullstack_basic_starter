@@ -1,4 +1,18 @@
 {
+  "Header": {
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "logout": "Cerrar sesión"
+  },
+  "Language": {
+    "select": "Seleccionar Idioma"
+  },
+  "ColorMode": {
+    "select": "Seleccionar Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
   "HomePage": {
     "title": "¡Bienvenido a {framework}!",
     "subtitle": "Una aplicación full-stack moderna construida con Nuxt 4",
@@ -17,14 +31,54 @@
     "loading": "Cargando",
     "failed": "Fallido"
   },
-  "Language": {
-    "select": "Seleccionar Idioma"
+  "Form": {
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "confirmPassword": "Confirmar la contraseña",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "weakPassword": "Elige una contraseña más segura: al menos 12 caracteres, con mayúsculas, minúsculas, números y símbolos, y que no aparezca en una filtración de datos conocida",
+    "tooManyAttempts": "Demasiados intentos: espera un minuto e inténtalo de nuevo",
+    "invalid": "Revisa los datos introducidos e inténtalo de nuevo",
+    "failed": "Algo ha fallado, inténtalo de nuevo"
   },
-  "ColorMode": {
-    "select": "Seleccionar Tema",
-    "system": "Sistema",
-    "light": "Claro",
-    "dark": "Oscuro"
+  "Login": {
+    "title": "Iniciar sesión",
+    "rememberMe": "Recordarme",
+    "forgotPassword": "¿Has olvidado la contraseña?",
+    "submit": "Iniciar sesión",
+    "wrongCredentials": "Correo o contraseña incorrectos",
+    "noAccount": "¿No tienes una cuenta?"
+  },
+  "Register": {
+    "title": "Crear una cuenta",
+    "submit": "Crear cuenta",
+    "invalidEmail": "Esta dirección de correo no es válida o ya tiene una cuenta",
+    "hasAccount": "¿Ya tienes una cuenta?"
+  },
+  "ForgotPassword": {
+    "title": "Contraseña olvidada",
+    "description": "Introduce tu correo electrónico y te enviaremos un enlace para restablecer la contraseña.",
+    "submit": "Enviar el enlace",
+    "sent": "Si esta dirección pertenece a una cuenta, se ha enviado un enlace para restablecer la contraseña.",
+    "back": "Volver al inicio de sesión"
+  },
+  "ResetPassword": {
+    "title": "Restablecer la contraseña",
+    "newPassword": "Nueva contraseña",
+    "submit": "Guardar la contraseña",
+    "changed": "La contraseña se ha cambiado.",
+    "invalidLink": "Este enlace ha caducado o ya se ha usado: solicita uno nuevo."
+  },
+  "Profile": {
+    "title": "Editar el perfil",
+    "image": "URL de la imagen de perfil",
+    "submit": "Guardar los cambios",
+    "saved": "Perfil actualizado",
+    "unconfirmed": "Tu dirección {email} aún no está confirmada.",
+    "invalidLink": "El enlace para confirmar {email} ya no es válido.",
+    "resend": "Volver a enviar el correo",
+    "resent": "Correo enviado: abre su enlace para confirmar la dirección"
   },
   "ErrorPage": {
     "notFound": "Esta página no existe",

@@ -29,7 +29,7 @@ export const useCounterStore = defineStore('counter', {
     async incrementAsync(amount: number) {
       this.status = 'loading'
       try {
-        const response = await $fetch<IdentityCountResponse>('/api/identity-count', {
+        const response = await useNuxtApp().$api<IdentityCountResponse>('/api/identity-count', {
           method: 'POST',
           body: { amount }
         })

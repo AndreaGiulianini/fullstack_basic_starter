@@ -1,4 +1,18 @@
 {
+  "Header": {
+    "login": "Se connecter",
+    "register": "S'inscrire",
+    "logout": "Se déconnecter"
+  },
+  "Language": {
+    "select": "Sélectionner la Langue"
+  },
+  "ColorMode": {
+    "select": "Sélectionner le Thème",
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
   "HomePage": {
     "title": "Bienvenue dans {framework} !",
     "subtitle": "Une application full-stack moderne construite avec Nuxt 4",
@@ -17,14 +31,54 @@
     "loading": "Chargement",
     "failed": "Échec"
   },
-  "Language": {
-    "select": "Sélectionner la Langue"
+  "Form": {
+    "name": "Nom",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "passwordMismatch": "Les mots de passe ne correspondent pas",
+    "weakPassword": "Choisissez un mot de passe plus sûr : au moins 12 caractères, avec des majuscules, des minuscules, des chiffres et des symboles, et absent des fuites de données connues",
+    "tooManyAttempts": "Trop de tentatives : attendez une minute et réessayez",
+    "invalid": "Vérifiez les données saisies et réessayez",
+    "failed": "Une erreur est survenue, réessayez"
   },
-  "ColorMode": {
-    "select": "Sélectionner le Thème",
-    "system": "Système",
-    "light": "Clair",
-    "dark": "Sombre"
+  "Login": {
+    "title": "Connexion",
+    "rememberMe": "Se souvenir de moi",
+    "forgotPassword": "Mot de passe oublié ?",
+    "submit": "Se connecter",
+    "wrongCredentials": "E-mail ou mot de passe incorrect",
+    "noAccount": "Vous n'avez pas de compte ?"
+  },
+  "Register": {
+    "title": "Créer un compte",
+    "submit": "Créer un compte",
+    "invalidEmail": "Cette adresse e-mail n'est pas valide ou a déjà un compte",
+    "hasAccount": "Vous avez déjà un compte ?"
+  },
+  "ForgotPassword": {
+    "title": "Mot de passe oublié",
+    "description": "Saisissez votre adresse e-mail : nous vous enverrons un lien pour réinitialiser votre mot de passe.",
+    "submit": "Envoyer le lien",
+    "sent": "Si cette adresse appartient à un compte, un lien pour réinitialiser le mot de passe a été envoyé.",
+    "back": "Retour à la connexion"
+  },
+  "ResetPassword": {
+    "title": "Réinitialiser le mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "submit": "Enregistrer le mot de passe",
+    "changed": "Votre mot de passe a été modifié.",
+    "invalidLink": "Ce lien a expiré ou a déjà été utilisé : demandez-en un nouveau."
+  },
+  "Profile": {
+    "title": "Modifier le profil",
+    "image": "URL de l'image de profil",
+    "submit": "Enregistrer les modifications",
+    "saved": "Profil mis à jour",
+    "unconfirmed": "Votre adresse {email} n'est pas encore confirmée.",
+    "invalidLink": "Le lien pour confirmer {email} n'est plus valide.",
+    "resend": "Renvoyer l'e-mail",
+    "resent": "E-mail envoyé : ouvrez son lien pour confirmer votre adresse"
   },
   "ErrorPage": {
     "notFound": "Cette page n'existe pas",
