@@ -24,4 +24,4 @@ Route::prefix('auth')->group(function () {
 
 // Users
 Route::post('/users', [UserController::class, 'store']);
-Route::get('/users/{id}', [UserController::class, 'show'])->middleware('auth:sanctum');
+Route::get('/users/{user}', [UserController::class, 'show'])->middleware('auth:sanctum');

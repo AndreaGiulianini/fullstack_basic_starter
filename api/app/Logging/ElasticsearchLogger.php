@@ -12,7 +12,8 @@ class ElasticsearchLogger
 {
     /**
      * Create a Monolog logger that ships to Elasticsearch (index `api-logs`).
-     * Wrapped in WhatFailureGroupHandler so an ES outage never breaks a request.
+     * Wrapped in WhatFailureGroupHandler, and with short timeouts, so an ES outage
+     * neither breaks a request nor holds it.
      *
      * @param  array<string, mixed>  $config
      */
@@ -20,20 +21,21 @@ class ElasticsearchLogger
     {
         $logger = new Logger('elasticsearch');
 
-        $host = env('ELASTICSEARCH_HOST');
-        $port = env('ELASTICSEARCH_PORT');
-
-        if (! $host || ! $port) {
+        if (empty($config['host']) || empty($config['port'])) {
             return $logger; // ES not configured — no-op logger.
         }
 
         try {
-            $client = ClientBuilder::create()
-                ->setHosts(["http://{$host}:{$port}"])
-                ->build();
+            $builder = ClientBuilder::create()
+                ->setHosts(["http://{$config['host']}:{$config['port']}"])
+                ->setHttpClientOptions(['connect_timeout' => 1, 'timeout' => 2]);
+
+            if (! empty($config['username'])) {
+                $builder->setBasicAuthentication($config['username'], (string) $config['password']);
+            }
 
             $handler = new ElasticsearchHandler(
-                $client,
+                $builder->build(),
                 ['index' => $config['index'] ?? 'api-logs', 'op_type' => 'index'],
                 Level::fromName($config['level'] ?? 'info'),
             );

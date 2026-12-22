@@ -1,51 +1,51 @@
 <?php
 
-use Illuminate\Auth\Access\AuthorizationException;
+use App\Http\Middleware\LowercaseEmail;
 use Illuminate\Auth\AuthenticationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Without this an unauthenticated /api/* request resolves route('login'),
-        // which does not exist here, and surfaces as 500 instead of 401.
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/login');
+        // Traefik is the only way in, so its X-Forwarded-* headers can be trusted.
+        $middleware->trustProxies(at: '*');
+
+        // There is no login page to redirect to: unauthenticated requests get a 401.
+        $middleware->redirectGuestsTo(fn () => null);
+
+        $middleware->api(append: [LowercaseEmail::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Uniform JSON error envelope for all /api/* responses
-        // (mirrors the previous Node API: { success:false, error:{...} }).
+        // Uniform JSON error envelope for all /api/* responses: { success: false, error: { ... } }.
+        // Laravel has already turned missing models and denied actions into HTTP exceptions.
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
             }
 
             $statusCode = match (true) {
-                $e instanceof ValidationException => 422,
+                $e instanceof ValidationException => $e->status,
                 $e instanceof AuthenticationException => 401,
-                $e instanceof AuthorizationException => 403,
-                $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => 404,
                 $e instanceof HttpExceptionInterface => $e->getStatusCode(),
                 default => 500,
             };
 
-            $message = $e instanceof ValidationException
-                ? 'Validation failed'
-                : ($statusCode === 500 && ! config('app.debug') ? 'Internal server error' : $e->getMessage());
-
             $error = [
-                'message' => $message,
+                'message' => match (true) {
+                    $e instanceof ValidationException => 'Validation failed',
+                    $statusCode === 404 => 'Resource not found', // the original message names the model class
+                    $statusCode === 500 && ! config('app.debug') => 'Internal server error',
+                    default => $e->getMessage(),
+                },
                 'code' => class_basename($e),
                 'statusCode' => $statusCode,
                 'timestamp' => now()->toIso8601String(),
@@ -55,7 +55,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($e instanceof ValidationException) {
                 $error['details'] = collect($e->errors())
                     ->flatMap(fn (array $messages, string $field) => array_map(
-                        fn (string $m) => ['field' => $field, 'message' => $m, 'code' => 'invalid'],
+                        fn (string $message) => ['field' => $field, 'message' => $message, 'code' => 'invalid'],
                         $messages,
                     ))
                     ->values()

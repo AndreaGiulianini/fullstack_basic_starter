@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CreateUserRequest;
+use App\Http\Requests\ResetPasswordRequest;
+use App\Http\Requests\SignInRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,20 +21,9 @@ class AuthController extends Controller
     /**
      * POST /api/auth/sign-up/email
      */
-    public function signUpEmail(Request $request): JsonResponse
+    public function signUpEmail(CreateUserRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:1', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
-            'callbackURL' => ['sometimes', 'nullable', 'url'],
-        ]);
-
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-        ]);
+        $user = User::create($request->validated());
 
         $this->logAuth('sign-up', true, $request, $user->id);
 
@@ -40,14 +33,9 @@ class AuthController extends Controller
     /**
      * POST /api/auth/sign-in/email
      */
-    public function signInEmail(Request $request): JsonResponse
+    public function signInEmail(SignInRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-            'rememberMe' => ['sometimes', 'boolean'],
-        ]);
-
+        $data = $request->validated();
         $user = User::where('email', $data['email'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
@@ -72,12 +60,12 @@ class AuthController extends Controller
         $token = $user->currentAccessToken();
 
         return response()->json([
-            'user' => $user->toApiArray(),
+            'user' => UserResource::make($user),
             'session' => [
                 'id' => (string) $token->id,
                 'userId' => $user->id,
                 'token' => null, // plaintext token is only returned at issue time
-                'expiresAt' => optional($token->expires_at)->toIso8601String(),
+                'expiresAt' => $token->expires_at?->toIso8601String(),
             ],
         ]);
     }
@@ -100,14 +88,11 @@ class AuthController extends Controller
      */
     public function forgotPassword(Request $request): JsonResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
-            'redirectTo' => ['sometimes', 'nullable', 'url'],
-        ]);
+        $credentials = $request->validate(['email' => ['required', 'email']]);
 
         // Fire the reset link (mailer defaults to the 'log' driver). Respond generically
-        // to avoid user enumeration — mirrors the previous API's success response.
-        Password::sendResetLink($request->only('email'));
+        // to avoid user enumeration.
+        Password::sendResetLink($credentials);
 
         return response()->json([
             'success' => true,
@@ -118,18 +103,9 @@ class AuthController extends Controller
     /**
      * POST /api/auth/reset-password
      */
-    public function resetPassword(Request $request): JsonResponse
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        // Note: Laravel's password broker keys reset tokens by email, so `email` is required here
-        // (the better-auth endpoint took only { token, password }). The email must match the
-        // address the reset link was issued for.
-        $data = $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
-        ]);
-
-        $status = Password::reset($data, function (User $user, string $password) {
+        $status = Password::reset($request->validated(), function (User $user, string $password) {
             $user->forceFill(['password' => $password])->save();
             $user->tokens()->delete();
         });
@@ -169,7 +145,7 @@ class AuthController extends Controller
         $newToken = $user->createToken('api', ['*'], $expiresAt);
 
         return [
-            'user' => $user->toApiArray(),
+            'user' => UserResource::make($user),
             'session' => [
                 'id' => (string) $newToken->accessToken->id,
                 'userId' => $user->id,

@@ -13,7 +13,7 @@ class HealthcheckController extends Controller
      */
     public function ping(): JsonResponse
     {
-        // Touch the cache (Valkey) to verify connectivity, the same way the Node API did.
+        // Touch the cache (Valkey) to verify connectivity.
         Cache::put('test', 'ping', now()->addMinutes(5));
         Cache::get('test');
 

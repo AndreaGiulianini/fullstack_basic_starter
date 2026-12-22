@@ -2,46 +2,35 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CreateUserRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
     /**
      * POST /api/users — create a user.
      */
-    public function store(Request $request): JsonResponse
+    public function store(CreateUserRequest $request): JsonResponse
     {
-        $data = $request->validate([
-            'name' => ['required', 'string', 'min:1', 'max:100'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'max:100'],
-        ]);
-
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-        ]);
+        $user = User::create($request->validated());
 
         return response()->json([
             'success' => true,
-            'data' => $user->toApiArray(),
+            'data' => UserResource::make($user),
             'message' => 'User created successfully',
         ]);
     }
 
     /**
-     * GET /api/users/{id} — fetch a user (auth:sanctum).
+     * GET /api/users/{user} — fetch a user (auth:sanctum).
      */
-    public function show(string $id): JsonResponse
+    public function show(User $user): JsonResponse
     {
-        $user = User::findOrFail($id);
-
         return response()->json([
             'success' => true,
-            'data' => $user->toApiArray(),
+            'data' => UserResource::make($user),
         ]);
     }
 }

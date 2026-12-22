@@ -62,6 +62,10 @@ return [
         'elasticsearch' => [
             'driver' => 'custom',
             'via' => ElasticsearchLogger::class,
+            'host' => env('ELASTICSEARCH_HOST'),
+            'port' => env('ELASTICSEARCH_PORT'),
+            'username' => env('ELASTICSEARCH_USERNAME'),
+            'password' => env('ELASTICSEARCH_PASSWORD'),
             'index' => env('ELASTICSEARCH_INDEX', 'api-logs'),
             'level' => env('LOG_LEVEL', 'info'),
         ],
