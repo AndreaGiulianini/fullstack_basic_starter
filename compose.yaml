@@ -1,29 +1,27 @@
 services:
   traefik:
-    image: "traefik:3.8.0"
+    image: "traefik:3.8.3"
     container_name: traefik
-    command:
-      - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--entrypoints.web.address=:80"
-      - "--entrypoints.websecure.address=:443"
+    environment:
+      TRAEFIK_PROVIDERS_DOCKER: "true"
+      TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT: "false"
+      TRAEFIK_ENTRYPOINTS_WEB_ADDRESS: ":80"
+      TRAEFIK_ENTRYPOINTS_WEBSECURE_ADDRESS: ":443"
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock"
       - "./letsencrypt:/letsencrypt"
     depends_on:
       - frontend
       - api
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       target: "image-${ENV}"
-      args:
-        NUXT_PUBLIC_ENVIRONMENT: "${ENV}"
     image: frontend
     container_name: frontend
     labels:
@@ -33,11 +31,12 @@ services:
     environment:
       TZ: Europe/Rome
       NUXT_PUBLIC_ENVIRONMENT: "${ENV}"
-    restart: always
+    restart: unless-stopped
 
   api:
     build:
       context: ./api
+      target: "image-${ENV}"
     image: api
     container_name: api
     labels:
@@ -46,7 +45,7 @@ services:
       - traefik.http.routers.reference.rule=PathPrefix(`/reference`)
       - traefik.http.services.api.loadbalancer.server.port=5000
     environment:
-      ENV: "${ENV}"
+      APP_URL: "${BASE_URL:-http://localhost}"
       APP_KEY: "${APP_KEY}"
       DB_HOST: "${DB_HOST}"
       DB_USER: "${DB_USER}"
@@ -58,4 +57,6 @@ services:
       VALKEY_PORT: "${VALKEY_PORT}"
       ELASTICSEARCH_HOST: "${ELASTICSEARCH_HOST}"
       ELASTICSEARCH_PORT: "${ELASTICSEARCH_PORT}"
-    restart: always
+      ELASTICSEARCH_USERNAME: "${ELASTICSEARCH_USERNAME:-}"
+      ELASTICSEARCH_PASSWORD: "${ELASTICSEARCH_PASSWORD:-}"
+    restart: unless-stopped

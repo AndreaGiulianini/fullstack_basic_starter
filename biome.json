@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": false,
     "clientKind": "git",
@@ -10,7 +10,6 @@
       "**",
       "!!**/.next",
       "!!**/node_modules",
-      "!tailwindcss-animate.css",
       "!!**/dist",
       "!!**/build",
       "!**/*.css",
@@ -27,6 +26,9 @@
         "organizeImports": "on"
       }
     }
+  },
+  "tailwind": {
+    "stylesheet": "./frontend/app/assets/css/main.css"
   },
   "linter": {
     "enabled": true,
@@ -152,6 +154,8 @@
   "javascript": {
     "globals": [
       "useI18n",
+      "useLocaleHead",
+      "useCounterStore",
       "$fetch",
       "defineNuxtConfig",
       "defineEventHandler",

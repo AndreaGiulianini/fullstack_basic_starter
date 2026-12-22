@@ -2,5 +2,5 @@
 
 set -eu
 
-# Apply Laravel database migrations (and seeders, if any) inside the api container.
+# Apply the pending Laravel migrations inside the api container.
 docker exec api php artisan migrate --force

@@ -17,25 +17,28 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: frontend
-      - run: npx @biomejs/biome lint app
+      - run: npm run lint
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      - run: npx nuxt typecheck
+      - run: npm run typecheck
         working-directory: frontend
 
   api:
-    name: API — build, style & boot
+    name: API — build, style, tests & boot
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # No PHP on the runner: the image is the build, exactly as in production.
+      # No PHP on the runner: every check runs in the image.
       - name: Build the image
-        run: docker build -t api-ci ./api
+        run: docker build --target image-development -t api-ci ./api
       - name: Code style
         run: docker run --rm api-ci vendor/bin/pint --test
+      - name: Tests
+        run: |
+          docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci php artisan test
       - name: Boot Laravel
         run: |
           docker run --rm -e "APP_KEY=base64:$(openssl rand -base64 32)" api-ci php artisan --version
@@ -58,6 +61,8 @@ jobs:
         run: bash populate.sh
       - name: Smoke test
         run: bash smoke.sh
+      - name: Build the production images
+        run: ENV=production docker compose build
       - name: Container logs
         if: failure()
         run: docker compose -f compose.yaml -f compose_override/development.yaml logs --tail=200

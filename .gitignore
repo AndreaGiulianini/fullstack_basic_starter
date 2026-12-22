@@ -21,4 +21,8 @@ logs
 # Local env files
 .env
 .env.*
+!.env.placeholder
 !.env.example
+
+# TLS certificates written by Traefik
+letsencrypt
