@@ -1,230 +1,101 @@
 import { ecsFormat } from '@elastic/ecs-pino-format'
 import pino from 'pino'
 import pinoElastic from 'pino-elasticsearch'
-import pinoPretty from 'pino-pretty'
-import { ENVIRONMENT, TIMEOUTS } from './constants'
+import { ENVIRONMENT, TIMEOUTS } from './constants.ts'
+import { env } from './env.ts'
+
+// =============================================================================
+// LOGGER CONFIGURATION
+// ECS lines for the console and, when configured, for Elasticsearch
+// =============================================================================
 
 // Determine log level based on environment
-const env = process.env.ENV || ENVIRONMENT.DEVELOPMENT
+const level = env.ENV === ENVIRONMENT.PRODUCTION ? 'info' : 'debug'
 
-// Logger configuration
-const loggerConfig = {
-  levels: {
-    [ENVIRONMENT.PRODUCTION]: 'info',
-    [ENVIRONMENT.DEVELOPMENT]: 'debug',
-    default: 'trace'
-  } as const,
-  prettyPrint: {
-    development: {
-      colorize: true,
-      translateTime: 'SYS:standard',
-      ignore: 'pid,hostname',
-      singleLine: false,
-      hideObject: false,
-      messageFormat: '{msg}',
-      customPrettifiers: {
-        time: (inputData: string | object) => {
-          const timestamp = typeof inputData === 'string' ? inputData : String(inputData)
-          return `🕐 ${timestamp}`
-        },
-        level: (inputData: string | object) => {
-          const logLevel = typeof inputData === 'string' ? inputData : String(inputData)
-          return `${logLevel.toUpperCase()}`
-        }
-      }
-    }
+/**
+ * Console stream: readable lines in development, JSON everywhere else
+ */
+const createConsoleStream = async () => {
+  if (env.ENV !== ENVIRONMENT.DEVELOPMENT) {
+    return process.stdout
   }
-} as const
-
-// Configure Elasticsearch stream if available
-const createElasticsearchStream = () => {
-  if (!process.env.ELASTICSEARCH_HOST || !process.env.ELASTICSEARCH_PORT) {
-    return null
-  }
-
-  return pinoElastic({
-    index: 'api-logs',
-    node: `http://${process.env.ELASTICSEARCH_HOST}:${process.env.ELASTICSEARCH_PORT}`,
-    opType: 'index',
-    esVersion: 8,
-    flushBytes: TIMEOUTS.ELASTICSEARCH_FLUSH_BYTES,
-    auth: process.env.ELASTICSEARCH_AUTH
-      ? {
-          username: process.env.ELASTICSEARCH_USERNAME || 'elastic',
-          password: process.env.ELASTICSEARCH_PASSWORD || ''
-        }
-      : undefined
+  // Dev dependency, absent from the production image
+  const { default: pretty } = await import('pino-pretty')
+  return pretty({
+    messageKey: 'message',
+    levelKey: 'log\\.level',
+    timestampKey: '@timestamp',
+    translateTime: 'SYS:standard',
+    ignore: 'ecs\\.version,process\\.pid,host\\.hostname,service\\.name,service\\.environment,event\\.dataset',
+    singleLine: true
   })
 }
 
-const level = (loggerConfig.levels[env as keyof typeof loggerConfig.levels] ||
-  loggerConfig.levels.default) as pino.Level
+// =============================================================================
+// ELASTICSEARCH STREAM
+// =============================================================================
 
-const elasticsearchStream = createElasticsearchStream()
+// The package is CommonJS but its types declare an ES default export
+const createElasticsearchStream = pinoElastic as unknown as typeof pinoElastic.default
 
-const streams: pino.StreamEntry[] = [
-  {
-    level: level,
-    stream: env === ENVIRONMENT.DEVELOPMENT ? pinoPretty(loggerConfig.prettyPrint.development) : process.stdout
+/**
+ * Ships the logs to Elasticsearch. A stream stops for good at its first failed
+ * write, so another one takes its place: the lines logged in the meantime only
+ * reach the console
+ */
+const createElasticsearchDestination = (): pino.DestinationStream => {
+  // Create a fallback logger for Elasticsearch errors (avoiding circular logging)
+  const fallbackLogger = pino({ level: 'error' }, process.stderr)
+  let current: ReturnType<typeof createElasticsearchStream> | undefined
+
+  const connect = () => {
+    const stream = createElasticsearchStream({
+      index: 'api-logs',
+      node: `http://${env.ELASTICSEARCH_HOST}:${env.ELASTICSEARCH_PORT}`,
+      auth: env.ELASTICSEARCH_USERNAME
+        ? { username: env.ELASTICSEARCH_USERNAME, password: env.ELASTICSEARCH_PASSWORD ?? '' }
+        : undefined,
+      opType: 'index',
+      flushBytes: TIMEOUTS.ELASTICSEARCH_FLUSH_BYTES
+    })
+
+    // Handle Elasticsearch insertion errors
+    stream.on('insertError', (error) => fallbackLogger.error(error, 'Elasticsearch insert error'))
+
+    // Handle Elasticsearch connection errors
+    stream.on('error', (error) => {
+      fallbackLogger.error(error, 'Elasticsearch client error')
+      if (stream === current) {
+        current = undefined
+        setTimeout(connect, TIMEOUTS.ELASTICSEARCH_RETRY_DELAY).unref()
+      }
+    })
+
+    current = stream
   }
-]
+
+  connect()
+
+  return { write: (line) => current?.write(line) }
+}
+
+// =============================================================================
+// LOGGER INSTANCE
+// =============================================================================
+
+const streams: pino.StreamEntry[] = [{ level, stream: await createConsoleStream() }]
 
 // Add Elasticsearch stream if configured
-if (elasticsearchStream) {
-  streams.push({
-    level: level,
-    stream: elasticsearchStream
-  })
+if (env.ELASTICSEARCH_HOST) {
+  streams.push({ level, stream: createElasticsearchDestination() })
 }
 
-// Create logger instance
 const logger = pino(
   {
     level,
-    ...ecsFormat,
-    // Add custom fields
-    base: {
-      service: 'api',
-      version: process.env.npm_package_version || '1.0.0',
-      environment: env
-    },
-    // Format timestamps
-    timestamp: pino.stdTimeFunctions.isoTime,
-    // Add request ID to all logs
-    formatters: {
-      level: (label) => ({ level: label }),
-      log: (object) => {
-        // Add correlation ID if available
-        if (object.requestId) {
-          return { ...object, correlationId: object.requestId }
-        }
-        return object
-      }
-    }
+    ...ecsFormat({ serviceName: 'api', serviceEnvironment: env.ENV })
   },
   pino.multistream(streams)
 )
 
-// =============================================================================
-// ERROR HANDLING FOR ELASTICSEARCH
-// =============================================================================
-
-if (elasticsearchStream) {
-  // Create a fallback logger for Elasticsearch errors (avoiding circular logging)
-  const fallbackLogger = pino({ level: 'error' }, process.stderr)
-
-  // Handle Elasticsearch connection errors
-  elasticsearchStream.on('error', (error) => {
-    fallbackLogger.error({ error, component: 'elasticsearch' }, 'Elasticsearch client error')
-  })
-
-  // Handle Elasticsearch insertion errors
-  elasticsearchStream.on('insertError', (error) => {
-    fallbackLogger.error({ error, component: 'elasticsearch' }, 'Elasticsearch server error')
-  })
-
-  // Handle successful connections
-  elasticsearchStream.on('connect', () => {
-    fallbackLogger.info({ component: 'elasticsearch' }, 'Connected to Elasticsearch for logging')
-  })
-}
-
-// Log application startup
-const logStartup = (port: number, host: string) => {
-  logger.info(
-    {
-      eventType: 'app_startup',
-      port,
-      host,
-      nodeVersion: process.version,
-      platform: process.platform
-    },
-    `Server started on ${host}:${port}`
-  )
-}
-
-// Log application shutdown
-const logShutdown = (reason?: string) => {
-  logger.info(
-    {
-      eventType: 'app_shutdown',
-      reason
-    },
-    'Server shutting down'
-  )
-}
-
-// =============================================================================
-// CUSTOM LOGGING METHODS
-// =============================================================================
-
-type AuthLogData = {
-  event: string
-  ip: string
-  userAgent?: string
-  success: boolean
-  reason?: string
-  userId?: string
-  email?: string
-}
-
-type PerformanceLogData = {
-  operation: string
-  duration: number
-  metadata?: Record<string, unknown>
-  requestId?: string
-  [key: string]: unknown
-}
-
-type SecurityLogData = {
-  event: string
-  severity: 'low' | 'medium' | 'high' | 'critical'
-  ip?: string
-  details?: string | Record<string, unknown>
-  [key: string]: unknown
-}
-
-const logAuth = (data: AuthLogData) => {
-  logger.info(
-    {
-      eventType: 'authentication',
-      ...data
-    },
-    `Auth event: ${data.event} - ${data.success ? 'success' : 'failed'}`
-  )
-}
-
-const logPerformance = (data: PerformanceLogData) => {
-  logger.info(
-    {
-      eventType: 'performance',
-      ...data
-    },
-    `Performance: ${data.operation} took ${data.duration}ms`
-  )
-}
-
-const logSecurity = (data: SecurityLogData) => {
-  const logLevel = data.severity === 'critical' || data.severity === 'high' ? 'warn' : 'info'
-  logger[logLevel](
-    {
-      eventType: 'security',
-      ...data
-    },
-    `Security event: ${data.event} (${data.severity})`
-  )
-}
-
-// Create a logger wrapper with custom methods
-const logUtils = Object.assign(logger, {
-  logAuth,
-  logPerformance,
-  logSecurity
-})
-
-// =============================================================================
-// EXPORTS
-// =============================================================================
-
-export default logUtils
-export { logShutdown, logStartup }
+export default logger

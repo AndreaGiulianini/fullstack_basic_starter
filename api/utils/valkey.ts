@@ -1,11 +1,15 @@
-import Valkey from 'iovalkey'
-import { DB_LIMITS, DEFAULT_PORTS } from './constants'
+import { Valkey } from 'iovalkey'
+import { env } from './env.ts'
+import logger from './logger.ts'
 
 const valkey = new Valkey({
-  port: Number.parseInt(process.env.VALKEY_PORT || DEFAULT_PORTS.VALKEY.toString(), 10),
-  host: process.env.VALKEY_HOST || 'localhost',
-  password: process.env.VALKEY_PASS,
-  db: DB_LIMITS.DEFAULT_DB_INDEX
+  host: env.VALKEY_HOST,
+  port: env.VALKEY_PORT,
+  password: env.VALKEY_PASS,
+  // With the cache down, fail at once: the default of 20 retries holds a request for over 30 seconds
+  maxRetriesPerRequest: 1
 })
+
+valkey.on('error', (error) => logger.error(error, 'Valkey connection error'))
 
 export default valkey

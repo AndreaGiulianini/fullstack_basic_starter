@@ -1,49 +1,46 @@
+import { ERROR_MESSAGES, HTTP_STATUS } from './constants.ts'
+
 // =============================================================================
 // CUSTOM ERROR CLASSES
+// Expected failures: the error handler answers with their status and message
 // =============================================================================
 
 export class AppError extends Error {
-  public readonly statusCode: number
-  public readonly isOperational: boolean
+  readonly statusCode: number
 
-  constructor(message: string, statusCode = 500, isOperational = true) {
+  constructor(message: string, statusCode: number = HTTP_STATUS.INTERNAL_SERVER_ERROR) {
     super(message)
-    Object.setPrototypeOf(this, new.target.prototype)
-
+    this.name = new.target.name
     this.statusCode = statusCode
-    this.isOperational = isOperational
-
-    Error.captureStackTrace(this)
   }
 }
 
 export class ValidationError extends AppError {
-  constructor(message = 'Validation failed') {
-    super(message, 400)
+  constructor(message: string = ERROR_MESSAGES.VALIDATION_FAILED) {
+    super(message, HTTP_STATUS.BAD_REQUEST)
   }
 }
 
 export class AuthenticationError extends AppError {
-  constructor(message = 'Authentication failed') {
-    super(message, 401)
+  constructor(message: string = ERROR_MESSAGES.AUTHENTICATION_REQUIRED) {
+    super(message, HTTP_STATUS.UNAUTHORIZED)
   }
 }
 
 export class AuthorizationError extends AppError {
-  constructor(message = 'Insufficient permissions') {
-    super(message, 403)
+  constructor(message: string = ERROR_MESSAGES.INSUFFICIENT_PERMISSIONS) {
+    super(message, HTTP_STATUS.FORBIDDEN)
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = 'Resource not found') {
-    super(message, 404)
+  constructor(message: string = ERROR_MESSAGES.RESOURCE_NOT_FOUND) {
+    super(message, HTTP_STATUS.NOT_FOUND)
   }
 }
 
 export class ConflictError extends AppError {
-  constructor(message = 'Conflict error') {
-    // Conflict (409) - e.g. email already exists
-    super(message, 409)
+  constructor(message: string = ERROR_MESSAGES.RESOURCE_ALREADY_EXISTS) {
+    super(message, HTTP_STATUS.CONFLICT)
   }
 }

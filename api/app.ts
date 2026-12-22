@@ -1,74 +1,88 @@
 import swagger from '@fastify/swagger'
+import {
+  jsonSchemaTransform,
+  serializerCompiler,
+  validatorCompiler,
+  type ZodTypeProvider
+} from '@fastify/type-provider-zod'
 import scalar from '@scalar/fastify-api-reference'
-import Fastify from 'fastify'
-import errorHandlerPlugin from './middleware/errorHandler'
-import betterAuthRoutes from './routes/betterAuthRoutes'
-import testRoutes from './routes/testRoutes'
-import userRoutes from './routes/userRoutes'
-import { API_DOCS, SECURITY_DEFINITIONS, SERVER } from './utils/constants'
-import { logShutdown, logStartup } from './utils/logger'
+import Fastify, { LogController } from 'fastify'
+import errorHandlerPlugin from './middleware/errorHandler.ts'
+import requestLoggerPlugin from './middleware/requestLogger.ts'
+import betterAuthRoutes from './routes/betterAuthRoutes.ts'
+import testRoutes from './routes/testRoutes.ts'
+import userRoutes from './routes/userRoutes.ts'
+import { auth } from './utils/auth.ts'
+import { API_DOCS, SERVER } from './utils/constants.ts'
+import db from './utils/db.ts'
+import { env } from './utils/env.ts'
+import logger from './utils/logger.ts'
+import valkey from './utils/valkey.ts'
 
-const app = Fastify({ logger: true })
+// Traefik is the only way in, so its X-Forwarded-* headers can be trusted
+const app = Fastify({
+  loggerInstance: logger,
+  trustProxy: true,
+  // middleware/requestLogger.ts writes one line per request instead of Fastify's two
+  logController: new LogController({ disableRequestLogging: true })
+}).withTypeProvider<ZodTypeProvider>()
 
-app.register(errorHandlerPlugin)
+// The Zod schemas on the routes validate, serialize and document them
+app.setValidatorCompiler(validatorCompiler)
+app.setSerializerCompiler(serializerCompiler)
+app.decorateRequest('user', null)
 
-app.register(swagger, {
-  swagger: {
+await app.register(errorHandlerPlugin)
+await app.register(requestLoggerPlugin)
+
+const { authCookies } = await auth.$context
+
+await app.register(swagger, {
+  openapi: {
+    openapi: '3.1.0',
     info: {
       title: API_DOCS.TITLE,
       description: API_DOCS.DESCRIPTION,
       version: API_DOCS.VERSION
     },
-    host: SERVER.LOCALHOST, // Update as needed for your environment
-    schemes: [...API_DOCS.SCHEMES],
-    consumes: [API_DOCS.CONSUMES],
-    produces: [API_DOCS.PRODUCES],
-    securityDefinitions: {
-      bearerAuth: {
-        type: SECURITY_DEFINITIONS.BEARER_AUTH.TYPE,
-        name: SECURITY_DEFINITIONS.BEARER_AUTH.NAME,
-        in: SECURITY_DEFINITIONS.BEARER_AUTH.IN,
-        description: SECURITY_DEFINITIONS.BEARER_AUTH.DESCRIPTION
+    servers: [{ url: env.BASE_URL }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: 'http', scheme: 'bearer' },
+        cookieAuth: { type: 'apiKey', in: 'cookie', name: authCookies.sessionToken.name }
       }
     }
-  }
+  },
+  transform: jsonSchemaTransform
 })
 
-app.register(scalar, {
-  routePrefix: '/reference',
+await app.register(scalar, {
+  routePrefix: API_DOCS.REFERENCE_ROUTE,
   configuration: {
-    theme: 'fastify'
+    theme: 'fastify',
+    sources: [
+      { title: 'API', url: `${API_DOCS.REFERENCE_ROUTE}/openapi.json` },
+      { title: 'Auth', url: '/api/auth/open-api/generate-schema' }
+    ]
   }
 })
 
-app.register(testRoutes)
-app.register(betterAuthRoutes)
-app.register(userRoutes)
-
-const start = async () => {
-  try {
-    await app.listen({ port: SERVER.PORT, host: SERVER.HOST })
-    logStartup(SERVER.PORT, SERVER.HOST)
-  } catch (err) {
-    app.log.error(err)
-    logShutdown('Error during startup')
-    process.exit(1)
-  }
-}
+await app.register(testRoutes)
+await app.register(betterAuthRoutes)
+await app.register(userRoutes)
 
 // Graceful shutdown handling
-process.on('SIGTERM', async () => {
-  logShutdown('SIGTERM received')
-  await app.close()
-  process.exit(0)
+app.addHook('onClose', async () => {
+  await db.$client.end()
+  valkey.disconnect()
 })
 
-process.on('SIGINT', async () => {
-  logShutdown('SIGINT received')
-  await app.close()
-  process.exit(0)
-})
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, async () => {
+    logger.info(`${signal} received, shutting down`)
+    await app.close()
+    process.exit(0)
+  })
+}
 
-start()
-
-export default app
+await app.listen({ port: SERVER.PORT, host: SERVER.HOST })
