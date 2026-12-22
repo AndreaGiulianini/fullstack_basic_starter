@@ -1,25 +1,17 @@
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
+    "target": "esnext",
+    "module": "nodenext",
+    "types": ["node"],
     "strict": true,
-    "esModuleInterop": true,
+    "noEmit": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "outDir": "./dist",
-    "paths": {
-      "@/*": ["./*"],
-      "@middleware/*": ["./middleware/*"],
-      "@models/*": ["./models/*"],
-      "@routes/*": ["./routes/*"],
-      "@types/*": ["./types/*"],
-      "@utils/*": ["./utils/*"]
-    }
+    // Node runs the .ts files directly, so only syntax it can strip is allowed
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true
   },
-  "watchOptions": {
-    "watchFile": "dynamicPriorityPolling"
-  },
-  "include": ["**/*.ts", "app.ts", "routes/betterAuthRoutes.ts"],
+  "include": ["**/*.ts"],
   "exclude": ["node_modules"]
 }

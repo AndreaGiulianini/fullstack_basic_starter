@@ -1,41 +1,19 @@
-import { betterAuth } from 'better-auth'
-import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { bearer } from 'better-auth/plugins'
 import { drizzle } from 'drizzle-orm/node-postgres'
-import { account, session, user, verification } from './schemas/database'
+import { env } from './env.ts'
+import logger from './logger.ts'
 
 // Database connection
-const url = `postgres://${process.env.DB_USER}:${process.env.DB_PASS}@${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`
-const db = drizzle(url)
-
-// Better-Auth configuration
-export const auth = betterAuth({
-  database: drizzleAdapter(db, {
-    provider: 'pg',
-    schema: {
-      user,
-      session,
-      account,
-      verification
-    }
-  }),
-  plugins: [bearer()],
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: false
-  },
-  session: {
-    expiresIn: 60 * 60 * 24 * 7, // 7 days (matches current refresh token)
-    updateAge: 60 * 60 * 24 // 1 day
-  },
-  secret: process.env.JWT_SECRET || 'superdupersecret',
-  baseURL: process.env.BASE_URL || 'http://localhost',
-  advanced: {
-    useSecureCookies: process.env.ENV === 'production',
-    crossSubDomainCookies: {
-      enabled: false
-    }
+const db = drizzle({
+  connection: {
+    host: env.DB_HOST,
+    port: env.DB_PORT,
+    user: env.DB_USER,
+    password: env.DB_PASS,
+    database: env.DB_NAME
   }
 })
+
+// Without a listener, a connection closed by the server while idle stops the whole process
+db.$client.on('error', (error) => logger.error(error, 'PostgreSQL connection error'))
 
 export default db

@@ -1,9 +1,15 @@
 import { defineConfig } from 'drizzle-kit'
+import { env } from './utils/env.ts'
 
 export default defineConfig({
   schema: ['./utils/schemas/database.ts'],
   dialect: 'postgresql',
   dbCredentials: {
-    url: `postgres://${process.env.DB_USER}:${process.env.DB_PASS}@${process.env.DB_HOST}:${process.env.DB_PORT}/${process.env.DB_NAME}`
+    host: env.DB_HOST,
+    port: env.DB_PORT,
+    user: env.DB_USER,
+    password: env.DB_PASS,
+    database: env.DB_NAME,
+    ssl: false // drizzle-kit asks for TLS unless told otherwise
   }
 })
