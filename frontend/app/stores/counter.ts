@@ -1,55 +1,43 @@
-import { defineStore } from 'pinia'
-
 export interface CounterState {
-  value: number
+  count: number
   status: 'idle' | 'loading' | 'failed'
 }
 
 export const useCounterStore = defineStore('counter', {
   state: (): CounterState => ({
-    value: 0,
+    count: 0,
     status: 'idle'
   }),
 
   getters: {
-    count: (state) => state.value,
     isLoading: (state) => state.status === 'loading'
   },
 
   actions: {
     increment() {
-      this.value += 1
+      this.count += 1
     },
 
     decrement() {
-      this.value -= 1
+      this.count -= 1
     },
 
     incrementByAmount(amount: number) {
-      this.value += amount
+      this.count += amount
     },
 
     async incrementAsync(amount: number) {
       this.status = 'loading'
       try {
-        // Simulate API call
-        await new Promise((resolve) => setTimeout(resolve, 1000))
-        this.value += amount
+        const response = await $fetch<IdentityCountResponse>('/api/identity-count', {
+          method: 'POST',
+          body: { amount }
+        })
+        this.count += response.amount
         this.status = 'idle'
-      } catch (error) {
+      } catch {
         this.status = 'failed'
-        throw error
       }
-    },
-
-    incrementIfOdd(amount: number) {
-      if (this.value % 2 === 1) {
-        this.incrementByAmount(amount)
-      }
-    },
-
-    reset() {
-      this.value = 0
     }
   }
 })

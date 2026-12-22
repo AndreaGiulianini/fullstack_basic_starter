@@ -19,6 +19,9 @@ RUN npm run postinstall
 # =============================================================================
 FROM base AS image-development
 
+# Listen on every interface, or Traefik cannot reach the development server
+ENV HOST=0.0.0.0
+
 # Expose port
 EXPOSE 3000
 
