@@ -63,13 +63,15 @@ echo -e "${BLUE}=== Database Migration Script ===${NC}"
 echo -e "Environment: ${GREEN}${ENVIRONMENT}${NC}"
 echo ""
 
-# Wait for the database to be ready
-echo -e "${YELLOW}Waiting for PostgreSQL to be ready...${NC}"
-until docker exec postgres_db pg_isready -U "${DB_USER:-postgres}" > /dev/null 2>&1; do
-    echo -e "${YELLOW}PostgreSQL is unavailable - sleeping${NC}"
-    sleep 2
-done
-echo -e "${GREEN}PostgreSQL is ready!${NC}"
+# Wait for the database to be ready (in production it is an external service)
+if [[ "$ENVIRONMENT" == "development" ]]; then
+    echo -e "${YELLOW}Waiting for PostgreSQL to be ready...${NC}"
+    until docker exec postgres_db pg_isready -U "${DB_USER:-postgres}" > /dev/null 2>&1; do
+        echo -e "${YELLOW}PostgreSQL is unavailable - sleeping${NC}"
+        sleep 2
+    done
+    echo -e "${GREEN}PostgreSQL is ready!${NC}"
+fi
 
 if [[ "$CREATE_MIGRATION" == true ]]; then
     # Create a new migration
@@ -80,6 +82,11 @@ if [[ "$CREATE_MIGRATION" == true ]]; then
     echo -e "${BLUE}Creating new migration: ${MIGRATION_NAME}...${NC}"
     $COMPOSE_CMD exec -T api dotnet ef migrations add "$MIGRATION_NAME" --project Api.Infrastructure --startup-project Api
     echo -e "${GREEN}Migration '${MIGRATION_NAME}' created successfully!${NC}"
+elif [[ "$ENVIRONMENT" == "production" ]]; then
+    # The production image has neither the SDK nor dotnet-ef: the API applies its own migrations
+    echo -e "${BLUE}Applying pending EF Core migrations...${NC}"
+    $COMPOSE_CMD exec -T api dotnet Api.dll --migrate
+    echo -e "${GREEN}Database migration completed successfully!${NC}"
 else
     # Apply pending migrations
     echo -e "${BLUE}Applying pending EF Core migrations...${NC}"

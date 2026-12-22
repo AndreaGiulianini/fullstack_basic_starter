@@ -4,34 +4,32 @@ volumes:
   esdata: null
 
 services:
+  traefik:
+    environment:
+      TRAEFIK_API_INSECURE: "true" # dashboard on port 8080, without a password
+    ports:
+      - "127.0.0.1:8080:8080"
+
   app:
     develop:
       watch:
-        - action: sync
-          path: ./app/src
-          target: /app/src
-          ignore:
-            - ./app/node_modules/
         - action: rebuild
           path: ./app/package.json
+        - action: rebuild
+          path: ./app/angular.json
+    # The sources are mounted here only: the production images must run what they were built with.
     volumes:
-      - /app/node_modules
-    restart: unless-stopped
-    environment:
-      APP_PORT: 4200
+      - ./app/src:/app/src
 
   api:
     develop:
       watch:
-        - action: sync
-          path: ./api
-          target: /src
-          ignore:
-            - ./api/bin/
-            - ./api/obj/
         - action: rebuild
           path: ./api/Api/Api.csproj
-    restart: always
+        - action: rebuild
+          path: ./api/Directory.Packages.props
+    volumes:
+      - ./api:/src
     depends_on:
       postgres_db:
         condition: service_healthy
@@ -48,7 +46,7 @@ services:
       POSTGRES_PASSWORD: "${DB_PASS}"
       POSTGRES_DB: "${DB_NAME}"
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - "pgdata:/var/lib/postgresql"
     healthcheck:
@@ -63,19 +61,19 @@ services:
     command: valkey-server --port 6379 --cluster-enabled no --requirepass ${VALKEY_PASS}
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - "valkeydata:/data"
 
   elasticsearch:
-    image: "docker.elastic.co/elasticsearch/elasticsearch:9.5.7"
+    image: "docker.elastic.co/elasticsearch/elasticsearch:9.6.0"
     container_name: elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     volumes:
       - "esdata:/usr/share/elasticsearch/data"
     healthcheck:
@@ -85,12 +83,12 @@ services:
       retries: 60
 
   kibana:
-    image: "docker.elastic.co/kibana/kibana:9.5.7"
+    image: "docker.elastic.co/kibana/kibana:9.6.0"
     container_name: kibana
     environment:
       - "ELASTICSEARCH_HOSTS=http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
       - xpack.security.enabled=false
     ports:
-      - "5601:5601"
+      - "127.0.0.1:5601:5601"
     depends_on:
       - elasticsearch
