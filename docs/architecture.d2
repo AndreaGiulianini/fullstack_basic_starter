@@ -8,10 +8,15 @@ vars: {
     layout-engine: elk
     theme: 0
     pad: 30
+    # Narrow and compact, because the README shrinks the picture to the width of the page
+    data: {
+      elk-nodeNodeBetweenLayers: 30
+      elk-edgeNodeBetweenLayers: 25
+    }
   }
 }
 
-direction: right
+direction: down
 
 classes: {
   svc: {
@@ -61,7 +66,6 @@ browser: "Browser\nhttp://localhost" {
 }
 
 compose: "Docker Compose — development" {
-  direction: right
   icon: ./icons/docker.svg
   style: {
     stroke: "#2496ed"
@@ -87,8 +91,8 @@ compose: "Docker Compose — development" {
     icon: ./icons/fastify.svg {near: bottom-center}
   }
 
-  data: "Stateful services — defined in compose_override/development.yaml" {
-    direction: down
+  data: "Stateful services — compose_override/development.yaml" {
+    label.near: bottom-center
     style: {
       stroke: "#90cdf4"
       fill: "#f7fbff"
@@ -121,14 +125,15 @@ compose: "Docker Compose — development" {
 }
 
 # ── Example client request: authenticated GET /api/users/me ────────────────
-browser -> compose.traefik: "1 · GET /api/users/me\nCookie or Bearer" {class: flow}
-compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
-compose.api -> compose.data.valkey: "3 · Better Auth reads the session" {class: flow}
-compose.api -> compose.data.pg: "4 · Drizzle reads the user" {class: flow}
-compose.api -> compose.data.es: "5 · Pino ECS logs" {class: flow}
+browser -> compose.traefik: "1 · GET /api/users/me" {class: flow}
+compose.traefik -> compose.api: "2 · /api/ → api:5000" {class: flow}
+compose.api -> compose.data.valkey: "3 · session" {class: flow}
+compose.api -> compose.data.pg: "4 · user" {class: flow}
+compose.api -> compose.data.es: "5 · logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
-compose.traefik -> compose.app: "PathPrefix(/) → :3000" {class: infra}
-compose.traefik -> compose.api: "PathPrefix(/reference) → Scalar docs" {class: infra}
-compose.app -> compose.api: "SSR · Server Components fetch\nhttp://api:5000 · bypasses Traefik" {class: ssr}
-compose.data.kibana -> compose.data.es: "queries" {class: infra}
+compose.traefik -> compose.app: "the rest → app:3000" {class: infra}
+compose.traefik -> compose.api: "/reference → API docs" {class: infra}
+compose.app -> compose.api: "Server Components\nhttp://api:5000" {class: ssr}
+# Written from Elasticsearch to Kibana to keep Kibana below it
+compose.data.es <- compose.data.kibana: "queries" {class: infra}
