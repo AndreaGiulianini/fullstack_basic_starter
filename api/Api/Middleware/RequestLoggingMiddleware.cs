@@ -18,9 +18,15 @@ public class RequestLoggingMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        var requestId = Guid.NewGuid().ToString("N")[..8];
-        context.Items["RequestId"] = requestId;
-        context.Response.Headers["X-Request-Id"] = requestId;
+        // The id that ASP.NET Core attaches to every log line of the request, so clients can quote it in a report
+        var requestId = context.TraceIdentifier;
+
+        // Added last, because the exception handler clears the headers set before it
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers["X-Request-Id"] = requestId;
+            return Task.CompletedTask;
+        });
 
         var stopwatch = Stopwatch.StartNew();
 

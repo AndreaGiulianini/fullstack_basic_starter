@@ -9,12 +9,10 @@ namespace Api.Infrastructure.Services;
 /// </summary>
 public class CacheService : ICacheService
 {
-    private readonly IConnectionMultiplexer _redis;
     private readonly IDatabase _db;
 
     public CacheService(IConnectionMultiplexer redis)
     {
-        _redis = redis;
         _db = redis.GetDatabase();
     }
 

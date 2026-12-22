@@ -5,7 +5,7 @@ public static class ValidationConstants
     public const string PasswordRegex = @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$";
     public const string PasswordRegexError = "Password must contain at least one uppercase letter, one lowercase letter, and one number";
 
-    public const string NameRegex = @"^[a-zA-Z\s\-'\.]+$";
+    public const string NameRegex = @"^[\p{L}\p{M}\s\-'.]+$";
     public const string NameRegexError = "Name can only contain letters, spaces, hyphens, apostrophes, and periods";
 
     public static class Email
@@ -42,6 +42,7 @@ public static class ValidationConstants
 
     public static class Image
     {
+        public const string UrlRegex = @"^(https?|ftp)://\S+$";
         public const string InvalidUrl = "Invalid image URL format";
         public const string MaxExceeded = "Image URL cannot exceed 500 characters";
         public const int MaxLength = 500;

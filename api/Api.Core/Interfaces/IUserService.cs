@@ -11,7 +11,7 @@ public interface IUserService
     Task<UserDto?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
     Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken = default);
     Task<UserDto> UpdateAsync(string id, UpdateUserDto dto, CancellationToken cancellationToken = default);
-    Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default);
+    Task DeleteAsync(string id, CancellationToken cancellationToken = default);
     Task<PaginatedResponse<UserDto>> GetAllAsync(int page = 1, int pageSize = 10, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default);
 }

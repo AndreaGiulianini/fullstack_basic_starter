@@ -11,7 +11,7 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Copy solution and project files
-COPY Api.sln .
+COPY Api.slnx global.json Directory.Build.props Directory.Packages.props ./
 COPY Api/Api.csproj ./Api/
 COPY Api.Core/Api.Core.csproj ./Api.Core/
 COPY Api.Infrastructure/Api.Infrastructure.csproj ./Api.Infrastructure/
@@ -67,5 +67,7 @@ EXPOSE 5000
 
 ENV ASPNETCORE_URLS=http://+:5000
 ENV ASPNETCORE_ENVIRONMENT=Production
+
+USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Api.dll"]

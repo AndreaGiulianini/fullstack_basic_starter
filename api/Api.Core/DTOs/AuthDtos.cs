@@ -3,6 +3,9 @@ using Api.Core.Validation;
 
 namespace Api.Core.DTOs;
 
+// The properties of the request DTOs are not `required`: the JSON reader would reject a missing field
+// with a technical message, before [Required] can answer with its own
+
 /// <summary>
 /// Login request DTO
 /// </summary>
@@ -11,13 +14,13 @@ public record LoginRequestDto
     [Required(ErrorMessage = ValidationConstants.Email.Required)]
     [EmailAddress(ErrorMessage = ValidationConstants.Email.Invalid)]
     [StringLength(ValidationConstants.Email.MaxLength, ErrorMessage = ValidationConstants.Email.MaxExceeded)]
-    public required string Email { get; init; }
+    public string Email { get; init; } = string.Empty;
 
     [Required(ErrorMessage = ValidationConstants.Password.Required)]
     [StringLength(ValidationConstants.Password.MaxLength, ErrorMessage = ValidationConstants.Password.MaxExceeded)]
-    public required string Password { get; init; }
+    public string Password { get; init; } = string.Empty;
 
-    public bool RememberMe { get; init; } = false;
+    public bool RememberMe { get; init; }
 }
 
 /// <summary>
@@ -28,12 +31,12 @@ public record RegisterRequestDto
     [Required(ErrorMessage = ValidationConstants.Email.Required)]
     [EmailAddress(ErrorMessage = ValidationConstants.Email.Invalid)]
     [StringLength(ValidationConstants.Email.MaxLength, ErrorMessage = ValidationConstants.Email.MaxExceeded)]
-    public required string Email { get; init; }
+    public string Email { get; init; } = string.Empty;
 
     [Required(ErrorMessage = ValidationConstants.Password.Required)]
     [StringLength(ValidationConstants.Password.MaxLength, MinimumLength = ValidationConstants.Password.MinLength, ErrorMessage = ValidationConstants.Password.Range)]
     [RegularExpression(ValidationConstants.PasswordRegex, ErrorMessage = ValidationConstants.PasswordRegexError)]
-    public required string Password { get; init; }
+    public string Password { get; init; } = string.Empty;
 
     [StringLength(ValidationConstants.Name.MaxLength, ErrorMessage = ValidationConstants.Name.MaxExceeded)]
     [RegularExpression(ValidationConstants.NameRegex, ErrorMessage = ValidationConstants.NameRegexError)]
@@ -66,7 +69,7 @@ public record ForgotPasswordRequestDto
     [Required(ErrorMessage = ValidationConstants.Email.Required)]
     [EmailAddress(ErrorMessage = ValidationConstants.Email.Invalid)]
     [StringLength(ValidationConstants.Email.MaxLength, ErrorMessage = ValidationConstants.Email.MaxExceeded)]
-    public required string Email { get; init; }
+    public string Email { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -76,12 +79,12 @@ public record ResetPasswordRequestDto
 {
     [Required(ErrorMessage = ValidationConstants.Token.Required)]
     [StringLength(ValidationConstants.Token.MaxLength, ErrorMessage = ValidationConstants.Token.Invalid)]
-    public required string Token { get; init; }
+    public string Token { get; init; } = string.Empty;
 
     [Required(ErrorMessage = ValidationConstants.Password.NewRequired)]
     [StringLength(ValidationConstants.Password.MaxLength, MinimumLength = ValidationConstants.Password.MinLength, ErrorMessage = ValidationConstants.Password.Range)]
     [RegularExpression(ValidationConstants.PasswordRegex, ErrorMessage = ValidationConstants.PasswordRegexError)]
-    public required string NewPassword { get; init; }
+    public string NewPassword { get; init; } = string.Empty;
 }
 
 /// <summary>
@@ -91,10 +94,10 @@ public record ChangePasswordRequestDto
 {
     [Required(ErrorMessage = ValidationConstants.Password.CurrentRequired)]
     [StringLength(ValidationConstants.Password.MaxLength, ErrorMessage = ValidationConstants.Password.MaxExceeded)]
-    public required string CurrentPassword { get; init; }
+    public string CurrentPassword { get; init; } = string.Empty;
 
     [Required(ErrorMessage = ValidationConstants.Password.NewRequired)]
     [StringLength(ValidationConstants.Password.MaxLength, MinimumLength = ValidationConstants.Password.MinLength, ErrorMessage = ValidationConstants.Password.Range)]
     [RegularExpression(ValidationConstants.PasswordRegex, ErrorMessage = ValidationConstants.PasswordRegexError)]
-    public required string NewPassword { get; init; }
+    public string NewPassword { get; init; } = string.Empty;
 }

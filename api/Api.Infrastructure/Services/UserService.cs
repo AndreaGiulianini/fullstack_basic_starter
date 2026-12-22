@@ -4,6 +4,7 @@ using Api.Core.Entities;
 using Api.Core.Extensions;
 using Api.Core.Interfaces;
 using Api.Infrastructure.Data;
+using Api.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,7 +30,7 @@ public class UserService : IUserService
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
 
-        return user is null ? null : user.ToDto();
+        return user?.ToDto();
     }
 
     public async Task<UserDto?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
@@ -38,40 +39,31 @@ public class UserService : IUserService
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        return user is null ? null : user.ToDto();
+        return user?.ToDto();
     }
 
     public async Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken = default)
     {
         var user = new ApplicationUser
         {
-            Id = Guid.NewGuid().ToString(),
             Email = dto.Email,
             UserName = dto.Email,
-            Name = dto.Name,
-            EmailVerified = false,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            Name = dto.Name
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
-
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException(Messages.User.FailedToCreate(errors));
-        }
+        result.ThrowIfFailed(Messages.User.FailedToCreate);
 
         return user.ToDto();
     }
 
     public async Task<UserDto> UpdateAsync(string id, UpdateUserDto dto, CancellationToken cancellationToken = default)
     {
-        var user = await _context.Users.FindAsync(new object[] { id }, cancellationToken)
+        var user = await _context.Users.FindAsync([id], cancellationToken)
             ?? throw new KeyNotFoundException(Messages.User.NotFoundById(id));
 
         if (dto.Name is not null)
-            user.Name = dto.Name;
+            user.Name = NullIfEmpty(dto.Name);
 
         if (dto.Email is not null)
         {
@@ -80,26 +72,22 @@ public class UserService : IUserService
         }
 
         if (dto.Image is not null)
-            user.Image = dto.Image;
+            user.Image = NullIfEmpty(dto.Image);
 
-        user.UpdatedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync(cancellationToken);
+        // UserManager also checks that the email is free and updates the normalized columns used at login
+        var result = await _userManager.UpdateAsync(user);
+        result.ThrowIfFailed(Messages.User.FailedToUpdate);
 
         return user.ToDto();
     }
 
-    public async Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(string id, CancellationToken cancellationToken = default)
     {
-        var user = await _context.Users.FindAsync(new object[] { id }, cancellationToken);
-
-        if (user is null)
-            return false;
+        var user = await _context.Users.FindAsync([id], cancellationToken)
+            ?? throw new KeyNotFoundException(Messages.User.NotFoundById(id));
 
         _context.Users.Remove(user);
         await _context.SaveChangesAsync(cancellationToken);
-
-        return true;
     }
 
     public async Task<PaginatedResponse<UserDto>> GetAllAsync(int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
@@ -135,4 +123,8 @@ public class UserService : IUserService
         return await _context.Users.AnyAsync(u => u.Id == id, cancellationToken);
     }
 
+    private static string? NullIfEmpty(string value)
+    {
+        return value.Length > 0 ? value : null;
+    }
 }

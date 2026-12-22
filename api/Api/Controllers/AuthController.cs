@@ -1,10 +1,11 @@
+using System.Security.Claims;
 using Api.Core.Constants;
 using Api.Core.DTOs;
 using Api.Core.Interfaces;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
 namespace Api.Controllers;
 
@@ -39,23 +40,13 @@ public class AuthController : ControllerBase
         var result = await _authService.RegisterAsync(request, cancellationToken);
 
         // Set HttpOnly cookie for JWT token
-        SetAuthCookie(result.Session.Token, result.Session.ExpiresAt);
+        SetAuthCookie(result.Session);
 
         _logger.LogInformation("User registered: {Email}", request.Email);
 
-        // Return user data without token (token is in cookie)
         return StatusCode(StatusCodes.Status201Created, new ApiResponse<AuthResponseDto>
         {
-            Success = true,
-            Data = new AuthResponseDto
-            {
-                User = result.User,
-                Session = new SessionDto
-                {
-                    Token = string.Empty, // Don't expose token to frontend
-                    ExpiresAt = result.Session.ExpiresAt
-                }
-            },
+            Data = WithoutToken(result),
             Message = Messages.Auth.RegisterSuccess
         });
     }
@@ -65,6 +56,7 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpPost("sign-in/email")]
     [ProducesResponseType(typeof(ApiResponse<AuthResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {
@@ -74,24 +66,11 @@ public class AuthController : ControllerBase
         var result = await _authService.LoginAsync(request, ipAddress, userAgent, cancellationToken);
 
         // Set HttpOnly cookie for JWT token
-        SetAuthCookie(result.Session.Token, result.Session.ExpiresAt);
+        SetAuthCookie(result.Session);
 
         _logger.LogInformation("User logged in: {Email}", request.Email);
 
-        // Return user data without token (token is in cookie)
-        return Ok(new ApiResponse<AuthResponseDto>
-        {
-            Success = true,
-            Data = new AuthResponseDto
-            {
-                User = result.User,
-                Session = new SessionDto
-                {
-                    Token = string.Empty, // Don't expose token to frontend
-                    ExpiresAt = result.Session.ExpiresAt
-                }
-            }
-        });
+        return Ok(new ApiResponse<AuthResponseDto> { Data = WithoutToken(result) });
     }
 
     /// <summary>
@@ -103,46 +82,10 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetSession(CancellationToken cancellationToken)
     {
-        var token = GetTokenFromCookie() ?? GetTokenFromHeader();
+        var result = await _authService.GetSessionAsync(await GetTokenAsync(), cancellationToken)
+            ?? throw new UnauthorizedAccessException(Messages.Auth.InvalidOrExpiredSession);
 
-        if (string.IsNullOrEmpty(token))
-            return Unauthorized(new ApiErrorResponse
-            {
-                Error = new ErrorDetails
-                {
-                    Message = Messages.Auth.NoTokenProvided,
-                    Code = ErrorCodes.Unauthorized,
-                    StatusCode = 401
-                }
-            });
-
-        var result = await _authService.GetSessionAsync(token, cancellationToken);
-
-        if (result is null)
-            return Unauthorized(new ApiErrorResponse
-            {
-                Error = new ErrorDetails
-                {
-                    Message = Messages.Auth.InvalidOrExpiredSession,
-                    Code = ErrorCodes.Unauthorized,
-                    StatusCode = 401
-                }
-            });
-
-        // Don't expose token in response
-        return Ok(new ApiResponse<AuthResponseDto>
-        {
-            Success = true,
-            Data = new AuthResponseDto
-            {
-                User = result.User,
-                Session = new SessionDto
-                {
-                    Token = string.Empty,
-                    ExpiresAt = result.Session.ExpiresAt
-                }
-            }
-        });
+        return Ok(new ApiResponse<AuthResponseDto> { Data = WithoutToken(result) });
     }
 
     /// <summary>
@@ -151,24 +94,17 @@ public class AuthController : ControllerBase
     [HttpPost("sign-out")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
-        var token = GetTokenFromCookie() ?? GetTokenFromHeader();
-
-        if (!string.IsNullOrEmpty(token))
-        {
-            await _authService.LogoutAsync(token, cancellationToken);
-            _logger.LogInformation("User logged out");
-        }
+        await _authService.LogoutAsync(await GetTokenAsync(), cancellationToken);
 
         // Clear auth cookie
         ClearAuthCookie();
 
-        return Ok(new ApiResponse<object>
-        {
-            Success = true,
-            Message = Messages.Auth.LogoutSuccess
-        });
+        _logger.LogInformation("User logged out");
+
+        return Ok(new ApiResponse<object> { Message = Messages.Auth.LogoutSuccess });
     }
 
     /// <summary>
@@ -176,16 +112,13 @@ public class AuthController : ControllerBase
     /// </summary>
     [HttpPost("forgot-password")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request, CancellationToken cancellationToken)
     {
         await _authService.ForgotPasswordAsync(request, cancellationToken);
 
         // Always return success to prevent email enumeration
-        return Ok(new ApiResponse<object>
-        {
-            Success = true,
-            Message = Messages.Auth.ForgotPasswordSuccess
-        });
+        return Ok(new ApiResponse<object> { Message = Messages.Auth.ForgotPasswordSuccess });
     }
 
     /// <summary>
@@ -198,11 +131,7 @@ public class AuthController : ControllerBase
     {
         await _authService.ResetPasswordAsync(request, cancellationToken);
 
-        return Ok(new ApiResponse<object>
-        {
-            Success = true,
-            Message = Messages.Auth.PasswordResetSuccess
-        });
+        return Ok(new ApiResponse<object> { Message = Messages.Auth.PasswordResetSuccess });
     }
 
     /// <summary>
@@ -212,57 +141,50 @@ public class AuthController : ControllerBase
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request, CancellationToken cancellationToken)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? throw new UnauthorizedAccessException(Messages.Auth.UserNotAuthenticated);
 
-        await _authService.ChangePasswordAsync(userId, request, cancellationToken);
+        await _authService.ChangePasswordAsync(userId, await GetTokenAsync(), request, cancellationToken);
 
-        return Ok(new ApiResponse<object>
-        {
-            Success = true,
-            Message = Messages.Auth.PasswordChangeSuccess
-        });
+        return Ok(new ApiResponse<object> { Message = Messages.Auth.PasswordChangeSuccess });
     }
 
-    private string? GetTokenFromHeader()
+    /// <summary>
+    /// The token that authenticated this request, from the cookie or from the Authorization header
+    /// </summary>
+    private async Task<string> GetTokenAsync()
     {
-        var authHeader = Request.Headers.Authorization.ToString();
-
-        if (string.IsNullOrEmpty(authHeader) || !authHeader.StartsWith("Bearer "))
-            return null;
-
-        return authHeader["Bearer ".Length..];
+        return await HttpContext.GetTokenAsync("access_token")
+            ?? throw new UnauthorizedAccessException(Messages.Auth.UserNotAuthenticated);
     }
 
-    private string? GetTokenFromCookie()
+    /// <summary>
+    /// Response data without the token, which is in the HttpOnly cookie: don't expose it to the frontend
+    /// </summary>
+    private static AuthResponseDto WithoutToken(AuthResponseDto auth)
     {
-        return Request.Cookies[CookieNames.AuthToken];
+        return auth with { Session = auth.Session with { Token = string.Empty } };
     }
 
-    private void SetAuthCookie(string token, DateTime expiresAt)
+    private void SetAuthCookie(SessionDto session)
     {
-        var cookieOptions = new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = !_env.IsDevelopment(),
-            SameSite = SameSiteMode.Strict,
-            Expires = expiresAt,
-            Path = "/"
-        };
-
-        Response.Cookies.Append(CookieNames.AuthToken, token, cookieOptions);
+        Response.Cookies.Append(CookieNames.AuthToken, session.Token, AuthCookieOptions(session.ExpiresAt));
     }
 
     private void ClearAuthCookie()
     {
-        Response.Cookies.Delete(CookieNames.AuthToken, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = !_env.IsDevelopment(),
-            SameSite = SameSiteMode.Strict,
-            Path = "/"
-        });
+        Response.Cookies.Delete(CookieNames.AuthToken, AuthCookieOptions());
     }
+
+    private CookieOptions AuthCookieOptions(DateTime? expires = null) => new()
+    {
+        HttpOnly = true,
+        Secure = !_env.IsDevelopment(),
+        SameSite = SameSiteMode.Strict,
+        Expires = expires,
+        Path = "/"
+    };
 }

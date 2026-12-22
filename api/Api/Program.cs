@@ -2,17 +2,23 @@ using System.Text;
 using Api.Core.Constants;
 using Api.Core.Entities;
 using Api.Core.Interfaces;
+using Api.Errors;
 using Api.Infrastructure.Data;
 using Api.Infrastructure.Services;
 using Api.Middleware;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi;
 using Elastic.Ingest.Elasticsearch;
 using Elastic.Ingest.Elasticsearch.DataStreams;
 using Elastic.Serilog.Sinks;
+using Elastic.Transport;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using Scalar.AspNetCore;
 using Serilog;
 using StackExchange.Redis;
 
@@ -33,6 +39,13 @@ Log.Logger = new LoggerConfiguration()
         {
             options.DataStream = new DataStreamName("logs", "api", "default");
             options.BootstrapMethod = BootstrapMethod.Silent;
+        },
+        transport =>
+        {
+            if (builder.Configuration["Elasticsearch:Username"] is { Length: > 0 } username)
+            {
+                transport.Authentication(new BasicAuthentication(username, builder.Configuration["Elasticsearch:Password"] ?? string.Empty));
+            }
         })
     .CreateLogger();
 
@@ -63,6 +76,7 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 
     // User settings
     options.User.RequireUniqueEmail = true;
+    options.User.AllowedUserNameCharacters = string.Empty; // Any: the user name is the email, checked by the DTOs
 })
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddDefaultTokenProviders();
@@ -70,8 +84,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 // =============================================================================
 // JWT AUTHENTICATION
 // =============================================================================
-var jwtSecret = builder.Configuration["Jwt:Secret"]
-    ?? throw new InvalidOperationException("JWT Secret not configured");
+var jwtSecret = Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Secret"] ?? string.Empty);
+if (jwtSecret.Length < 32)
+    throw new InvalidOperationException(Messages.Auth.JwtSecretTooShort);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -88,21 +103,28 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = builder.Configuration["Jwt:Issuer"],
         ValidAudience = builder.Configuration["Jwt:Audience"],
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+        IssuerSigningKey = new SymmetricSecurityKey(jwtSecret),
         ClockSkew = TimeSpan.Zero
     };
 
     options.Events = new JwtBearerEvents
     {
+        // Without the cookie, the token is read from the Authorization header
         OnMessageReceived = context =>
         {
-            if (string.IsNullOrEmpty(context.Token)
-                && context.Request.Cookies.TryGetValue(CookieNames.AuthToken, out var cookieToken))
-            {
-                context.Token = cookieToken;
-            }
+            context.Token = context.Request.Cookies[CookieNames.AuthToken];
 
             return Task.CompletedTask;
+        },
+
+        // A valid signature is not enough: the session ends at logout and when the password changes
+        OnTokenValidated = async context =>
+        {
+            var authService = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+            var token = ((JsonWebToken)context.SecurityToken).EncodedToken;
+
+            if (!await authService.ValidateTokenAsync(token, context.HttpContext.RequestAborted))
+                context.Fail(Messages.Auth.InvalidOrExpiredSession);
         }
     };
 });
@@ -125,7 +147,7 @@ builder.Services.AddHealthChecks()
         name: "postgresql",
         tags: new[] { "db", "sql", "postgresql" })
     .AddRedis(
-        builder.Configuration["Redis:ConnectionString"] ?? "localhost:6379",
+        redisConnectionString,
         name: "redis",
         tags: new[] { "cache", "redis" });
 
@@ -138,35 +160,7 @@ builder.Services.AddScoped<ICacheService, CacheService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 // =============================================================================
-// SWAGGER/OPENAPI CONFIGURATION
-// =============================================================================
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "Fullstack API",
-        Version = "v1",
-        Description = "API for the fullstack application"
-    });
-
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token.",
-        Name = "Authorization",
-        In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer"
-    });
-
-    options.AddSecurityRequirement(_ => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer")] = new List<string>()
-    });
-});
-
-// =============================================================================
-// API VERSIONING
+// API VERSIONING AND OPENAPI
 // =============================================================================
 builder.Services.AddApiVersioning(options =>
 {
@@ -181,10 +175,52 @@ builder.Services.AddApiVersioning(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
+// One document per API version: the name is the version group and selects its endpoints
+builder.Services.AddOpenApi("v1", options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "Fullstack API";
+        document.Info.Version = "v1";
+        document.Info.Description = "API for the fullstack application";
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        };
+
+        return Task.CompletedTask;
+    });
+
+    // Only the endpoints with [Authorize] ask for the token
+    options.AddOperationTransformer((operation, context, _) =>
+    {
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any())
+        {
+            var bearer = new OpenApiSecuritySchemeReference("Bearer", context.Document);
+            operation.Security = [new OpenApiSecurityRequirement { [bearer] = [] }];
+        }
+
+        return Task.CompletedTask;
+    });
+});
+
 // =============================================================================
-// CONTROLLERS
+// CONTROLLERS AND ERRORS
 // =============================================================================
-builder.Services.AddControllers();
+builder.Services
+    // Validation errors name the fields as they are written in the JSON
+    .AddControllers(options => options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = ApiErrors.FromModelState;
+        options.SuppressMapClientErrors = true;
+    });
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 // =============================================================================
 // CORS
@@ -207,16 +243,15 @@ var app = builder.Build();
 // MIDDLEWARE PIPELINE
 // =============================================================================
 app.UseRequestLogging();
-app.UseErrorHandling();
+app.UseExceptionHandler();
+app.UseStatusCodePages(ApiErrors.FromStatusCode);
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/swagger/v1/swagger.json", "Fullstack API v1");
-        options.RoutePrefix = "swagger";
-    });
+    const string openApiRoute = "/reference/openapi/{documentName}.json";
+
+    app.MapOpenApi(openApiRoute);
+    app.MapScalarApiReference("/reference", options => options.WithOpenApiRoutePattern(openApiRoute));
 }
 
 app.UseCors();
@@ -229,27 +264,31 @@ app.MapHealthChecks("/health");
 app.MapControllers();
 
 // =============================================================================
-// DATABASE MIGRATION (Development only)
+// DATABASE MIGRATION AND APPLICATION STARTUP
 // =============================================================================
-if (app.Environment.IsDevelopment())
-{
-    using var scope = app.Services.CreateScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await dbContext.Database.MigrateAsync();
-}
-
-// =============================================================================
-// APPLICATION STARTUP
-// =============================================================================
-Log.Information("Starting API on {Urls}", builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5000");
-
 try
 {
-    await app.RunAsync();
+    // `--migrate` applies the pending migrations and exits (see populate.sh).
+    // In development they are applied at every start
+    var migrateOnly = args.Contains("--migrate");
+
+    if (migrateOnly || app.Environment.IsDevelopment())
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        Log.Information("Database migrations applied");
+    }
+
+    if (!migrateOnly)
+    {
+        Log.Information("Starting API on {Urls}", builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5000");
+        await app.RunAsync();
+    }
 }
 catch (Exception ex)
 {
     Log.Fatal(ex, "Application terminated unexpectedly");
+    Environment.ExitCode = 1;
 }
 finally
 {

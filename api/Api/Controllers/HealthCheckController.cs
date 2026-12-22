@@ -37,7 +37,6 @@ public class HealthCheckController : ControllerBase
 
         return Ok(new ApiResponse<object>
         {
-            Success = true,
             Data = new
             {
                 Message = Messages.General.Pong,

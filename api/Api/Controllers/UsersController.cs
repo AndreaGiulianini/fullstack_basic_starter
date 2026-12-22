@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Api.Core.Constants;
 using Api.Core.DTOs;
 using Api.Core.Interfaces;
@@ -31,29 +32,14 @@ public class UsersController : ControllerBase
     [HttpGet("{id}")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
     {
-        var user = await _userService.GetByIdAsync(id, cancellationToken);
+        var user = await _userService.GetByIdAsync(id, cancellationToken)
+            ?? throw new KeyNotFoundException(Messages.User.NotFoundById(id));
 
-        if (user is null)
-        {
-            return NotFound(new ApiErrorResponse
-            {
-                Error = new ErrorDetails
-                {
-                    Message = Messages.User.NotFoundById(id),
-                    Code = ErrorCodes.NotFound,
-                    StatusCode = 404
-                }
-            });
-        }
-
-        return Ok(new ApiResponse<UserDto>
-        {
-            Success = true,
-            Data = user
-        });
+        return Ok(new ApiResponse<UserDto> { Data = user });
     }
 
     /// <summary>
@@ -70,62 +56,52 @@ public class UsersController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, new ApiResponse<UserDto>
         {
-            Success = true,
             Data = user,
             Message = Messages.User.CreatedSuccess
         });
     }
 
     /// <summary>
-    /// Update user by ID
+    /// Update your own user
     /// </summary>
     [HttpPut("{id}")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<UserDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Update(string id, [FromBody] UpdateUserDto request, CancellationToken cancellationToken)
     {
+        if (!IsCurrentUser(id))
+            return Forbid();
+
         var user = await _userService.UpdateAsync(id, request, cancellationToken);
 
         return Ok(new ApiResponse<UserDto>
         {
-            Success = true,
             Data = user,
             Message = Messages.User.UpdatedSuccess
         });
     }
 
     /// <summary>
-    /// Delete user by ID
+    /// Delete your own user
     /// </summary>
     [HttpDelete("{id}")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
     {
-        var deleted = await _userService.DeleteAsync(id, cancellationToken);
+        if (!IsCurrentUser(id))
+            return Forbid();
 
-        if (!deleted)
-        {
-            return NotFound(new ApiErrorResponse
-            {
-                Error = new ErrorDetails
-                {
-                    Message = Messages.User.NotFoundById(id),
-                    Code = ErrorCodes.NotFound,
-                    StatusCode = 404
-                }
-            });
-        }
+        await _userService.DeleteAsync(id, cancellationToken);
 
         _logger.LogInformation("User deleted: {Id}", id);
 
-        return Ok(new ApiResponse<object>
-        {
-            Success = true,
-            Message = Messages.User.DeletedSuccess
-        });
+        return Ok(new ApiResponse<object> { Message = Messages.User.DeletedSuccess });
     }
 
     /// <summary>
@@ -134,6 +110,7 @@ public class UsersController : ControllerBase
     [HttpGet]
     [Authorize]
     [ProducesResponseType(typeof(PaginatedResponse<UserDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken cancellationToken = default)
     {
         if (page < 1) page = 1;
@@ -142,5 +119,13 @@ public class UsersController : ControllerBase
 
         var result = await _userService.GetAllAsync(page, pageSize, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// This starter has no roles, so users can change their own account only
+    /// </summary>
+    private bool IsCurrentUser(string id)
+    {
+        return id == User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 }

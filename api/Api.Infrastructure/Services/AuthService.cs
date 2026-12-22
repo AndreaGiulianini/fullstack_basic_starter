@@ -1,15 +1,17 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Api.Core.Constants;
 using Api.Core.DTOs;
 using Api.Core.Entities;
+using Api.Core.Exceptions;
 using Api.Core.Extensions;
 using Api.Core.Interfaces;
 using Api.Infrastructure.Data;
+using Api.Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Api.Infrastructure.Services;
@@ -27,6 +29,7 @@ public class AuthService : IAuthService
 
     private const int SessionExpiryDays = 7;
     private const int ShortSessionExpiryHours = 24;
+    private const int ResetTokenExpiryHours = 1;
 
     public AuthService(
         ApplicationDbContext context,
@@ -47,41 +50,22 @@ public class AuthService : IAuthService
         // Check if user already exists
         var existingUser = await _userManager.FindByEmailAsync(dto.Email);
         if (existingUser is not null)
-        {
-            throw new InvalidOperationException(Messages.Auth.EmailAlreadyExists);
-        }
+            throw new BadRequestException(Messages.Auth.EmailAlreadyExists);
 
         var user = new ApplicationUser
         {
-            Id = Guid.NewGuid().ToString(),
             Email = dto.Email,
             UserName = dto.Email,
-            Name = dto.Name,
-            EmailVerified = false,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            Name = dto.Name
         };
 
         var result = await _userManager.CreateAsync(user, dto.Password);
-
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException(Messages.User.FailedToCreate(errors));
-        }
+        result.ThrowIfFailed(Messages.User.FailedToCreate);
 
         // Create session
         var session = await CreateSessionAsync(user, rememberMe: true, cancellationToken: cancellationToken);
 
-        return new AuthResponseDto
-        {
-            User = user.ToDto(),
-            Session = new SessionDto
-            {
-                Token = session.Token,
-                ExpiresAt = session.ExpiresAt
-            }
-        };
+        return ToResponse(user, session);
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto dto, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
@@ -102,132 +86,85 @@ public class AuthService : IAuthService
         // Create session
         var session = await CreateSessionAsync(user, dto.RememberMe, ipAddress, userAgent, cancellationToken);
 
-        return new AuthResponseDto
-        {
-            User = user.ToDto(),
-            Session = new SessionDto
-            {
-                Token = session.Token,
-                ExpiresAt = session.ExpiresAt
-            }
-        };
+        return ToResponse(user, session);
     }
 
-    public async Task<bool> LogoutAsync(string token, CancellationToken cancellationToken = default)
+    public async Task LogoutAsync(string token, CancellationToken cancellationToken = default)
     {
-        var session = await _context.Sessions
-            .FirstOrDefaultAsync(s => s.Token == token, cancellationToken);
-
-        if (session is null)
-            return false;
-
-        _context.Sessions.Remove(session);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        return true;
+        await _context.Sessions.Where(s => s.Token == token).ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<AuthResponseDto?> GetSessionAsync(string token, CancellationToken cancellationToken = default)
     {
         var session = await _context.Sessions
+            .AsNoTracking()
             .Include(s => s.User)
             .FirstOrDefaultAsync(s => s.Token == token && s.ExpiresAt > DateTime.UtcNow, cancellationToken);
 
         if (session?.User is null)
             return null;
 
-        return new AuthResponseDto
-        {
-            User = session.User.ToDto(),
-            Session = new SessionDto
-            {
-                Token = session.Token,
-                ExpiresAt = session.ExpiresAt
-            }
-        };
+        return ToResponse(session.User, session);
     }
 
-    public async Task<bool> ForgotPasswordAsync(ForgotPasswordRequestDto dto, CancellationToken cancellationToken = default)
+    public async Task ForgotPasswordAsync(ForgotPasswordRequestDto dto, CancellationToken cancellationToken = default)
     {
         var user = await _userManager.FindByEmailAsync(dto.Email);
 
+        // Unknown emails are ignored in silence to prevent email enumeration
         if (user is null)
-        {
-            // Return true anyway to prevent email enumeration
-            return true;
-        }
+            return;
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
         // Store verification token
-        var verification = new Verification
+        _context.Verifications.Add(new Verification
         {
-            Id = Guid.NewGuid().ToString(),
             Identifier = dto.Email,
             Value = token,
-            ExpiresAt = DateTime.UtcNow.AddHours(1),
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
-        };
-
-        _context.Verifications.Add(verification);
+            ExpiresAt = DateTime.UtcNow.AddHours(ResetTokenExpiryHours)
+        });
         await _context.SaveChangesAsync(cancellationToken);
 
         // Send password reset email
         await _emailService.SendPasswordResetEmailAsync(dto.Email, token, cancellationToken);
-
-        return true;
     }
 
-    public async Task<bool> ResetPasswordAsync(ResetPasswordRequestDto dto, CancellationToken cancellationToken = default)
+    public async Task ResetPasswordAsync(ResetPasswordRequestDto dto, CancellationToken cancellationToken = default)
     {
         var verification = await _context.Verifications
-            .FirstOrDefaultAsync(v => v.Value == dto.Token && v.ExpiresAt > DateTime.UtcNow, cancellationToken);
-
-        if (verification is null)
-            throw new InvalidOperationException(Messages.Auth.InvalidOrExpiredResetToken);
+            .FirstOrDefaultAsync(v => v.Value == dto.Token && v.ExpiresAt > DateTime.UtcNow, cancellationToken)
+            ?? throw new BadRequestException(Messages.Auth.InvalidOrExpiredResetToken);
 
         var user = await _userManager.FindByEmailAsync(verification.Identifier)
-            ?? throw new InvalidOperationException(Messages.User.NotFound);
+            ?? throw new BadRequestException(Messages.User.NotFound);
 
         var result = await _userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
-
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException(Messages.User.FailedToResetPassword(errors));
-        }
+        result.ThrowIfFailed(Messages.User.FailedToResetPassword);
 
         // Remove used verification token
         _context.Verifications.Remove(verification);
         await _context.SaveChangesAsync(cancellationToken);
 
-        return true;
+        // Sign out the sessions opened with the old password
+        await _context.Sessions.Where(s => s.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
     }
 
-    public async Task<bool> ChangePasswordAsync(string userId, ChangePasswordRequestDto dto, CancellationToken cancellationToken = default)
+    public async Task ChangePasswordAsync(string userId, string currentToken, ChangePasswordRequestDto dto, CancellationToken cancellationToken = default)
     {
         var user = await _userManager.FindByIdAsync(userId)
             ?? throw new KeyNotFoundException(Messages.User.NotFound);
 
         var result = await _userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
+        result.ThrowIfFailed(Messages.User.FailedToChangePassword);
 
-        if (!result.Succeeded)
-        {
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException(Messages.User.FailedToChangePassword(errors));
-        }
-
-        return true;
+        // Sign out the other devices: they need the new password
+        await _context.Sessions.Where(s => s.UserId == userId && s.Token != currentToken).ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<bool> ValidateTokenAsync(string token, CancellationToken cancellationToken = default)
     {
-        var session = await _context.Sessions
-            .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Token == token && s.ExpiresAt > DateTime.UtcNow, cancellationToken);
-
-        return session is not null;
+        return await _context.Sessions.AnyAsync(s => s.Token == token && s.ExpiresAt > DateTime.UtcNow, cancellationToken);
     }
 
     private async Task<Session> CreateSessionAsync(
@@ -245,14 +182,11 @@ public class AuthService : IAuthService
 
         var session = new Session
         {
-            Id = Guid.NewGuid().ToString(),
             Token = token,
             UserId = user.Id,
             ExpiresAt = expiry,
             IpAddress = ipAddress,
-            UserAgent = userAgent,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = DateTime.UtcNow
+            UserAgent = userAgent
         };
 
         _context.Sessions.Add(session);
@@ -263,10 +197,8 @@ public class AuthService : IAuthService
 
     private string GenerateJwtToken(ApplicationUser user, DateTime expiry)
     {
-        var jwtSecret = _configuration["Jwt:Secret"]
-            ?? throw new InvalidOperationException(Messages.Auth.JwtSecretNotConfigured);
-
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
+        // Program.cs refuses to start without the secret
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Secret"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var claims = new[]
@@ -274,18 +206,26 @@ public class AuthService : IAuthService
             new Claim(JwtRegisteredClaimNames.Sub, user.Id),
             new Claim(JwtRegisteredClaimNames.Email, user.Email!),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Name, user.Name ?? user.Email!)
+            new Claim(JwtRegisteredClaimNames.UniqueName, user.Name ?? user.Email!)
         };
 
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: expiry,
-            signingCredentials: credentials
-        );
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = _configuration["Jwt:Issuer"],
+            Audience = _configuration["Jwt:Audience"],
+            Subject = new ClaimsIdentity(claims),
+            Expires = expiry,
+            SigningCredentials = credentials
+        });
     }
 
+    private static AuthResponseDto ToResponse(ApplicationUser user, Session session) => new()
+    {
+        User = user.ToDto(),
+        Session = new SessionDto
+        {
+            Token = session.Token,
+            ExpiresAt = session.ExpiresAt
+        }
+    };
 }
