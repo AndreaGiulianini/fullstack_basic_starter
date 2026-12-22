@@ -8,10 +8,15 @@ vars: {
     layout-engine: elk
     theme: 0
     pad: 30
+    # Narrow and compact, because the README shrinks the picture to the width of the page
+    data: {
+      elk-nodeNodeBetweenLayers: 30
+      elk-edgeNodeBetweenLayers: 25
+    }
   }
 }
 
-direction: right
+direction: down
 
 classes: {
   svc: {
@@ -54,7 +59,6 @@ browser: "Browser\nhttp://localhost\n\nAngular SPA — no server-side render" {
 }
 
 compose: "Docker Compose — development" {
-  direction: right
   icon: ./icons/docker.svg
   style: {
     stroke: "#2496ed"
@@ -80,15 +84,15 @@ compose: "Docker Compose — development" {
     icon: ./icons/dotnet.svg {near: bottom-center}
   }
 
-  data: "Stateful services — defined in compose_override/development.yaml" {
-    direction: down
+  data: "Stateful services — compose_override/development.yaml" {
+    label.near: bottom-center
     style: {
       stroke: "#90cdf4"
       fill: "#f7fbff"
       font-size: 13
     }
 
-    pg: "postgres_db · Postgres 19.0 — :5432\nusers and roles of Identity\nData Protection keys" {
+    pg: "postgres_db · Postgres 19.0 — :5432\nusers · Data Protection keys" {
       class: store
       icon: ./icons/postgresql.svg {near: bottom-center}
     }
@@ -114,13 +118,14 @@ compose: "Docker Compose — development" {
 }
 
 # ── Example client request: authenticated GET /api/v1/users/me ───────────
-browser -> compose.traefik: "1 · GET /api/v1/users/me\nSession cookie" {class: flow}
-compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
-compose.api -> compose.data.valkey: "3 · Identity reads the session" {class: flow}
-compose.api -> compose.data.pg: "4 · EF Core reads the user" {class: flow}
-compose.api -> compose.data.es: "5 · Serilog ships the logs" {class: flow}
+browser -> compose.traefik: "1 · GET /api/v1/users/me" {class: flow}
+compose.traefik -> compose.api: "2 · /api/ → api:5000" {class: flow}
+compose.api -> compose.data.valkey: "3 · session" {class: flow}
+compose.api -> compose.data.pg: "4 · user" {class: flow}
+compose.api -> compose.data.es: "5 · logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
-compose.traefik -> compose.app: "PathPrefix(/) → :4200" {class: infra}
-compose.traefik -> compose.api: "PathPrefix(/reference) → Scalar docs" {class: infra}
-compose.data.kibana -> compose.data.es: "queries" {class: infra}
+compose.traefik -> compose.app: "the rest → app:4200" {class: infra}
+compose.traefik -> compose.api: "/reference → API docs" {class: infra}
+# Written from Elasticsearch to Kibana to keep Kibana below it
+compose.data.es <- compose.data.kibana: "queries" {class: infra}
