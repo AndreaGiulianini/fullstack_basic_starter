@@ -1,0 +1,81 @@
+{
+  "Header": {
+    "login": "Iniciar sesión",
+    "register": "Registrarse",
+    "logout": "Cerrar sesión",
+    "theme": "Cambiar tema",
+    "language": "Seleccionar idioma"
+  },
+  "HomePage": {
+    "description": "Starter full-stack con TanStack Start y Fastify",
+    "title": "¡Bienvenido a <startLink>TanStack Start!</startLink>",
+    "apiOnline": "Estado de la API: ok",
+    "apiOffline": "No se puede contactar con la API"
+  },
+  "Counter": {
+    "decrement": "Disminuir el valor",
+    "increment": "Aumentar el valor",
+    "amount": "Cantidad que añadir",
+    "addAmount": "Añadir",
+    "addAsync": "Añadir async",
+    "addIfOdd": "Añadir si es impar",
+    "failed": "La solicitud ha fallado, inténtalo de nuevo"
+  },
+  "Form": {
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "confirmPassword": "Confirmar la contraseña",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "passwordTooLong": "La contraseña puede tener 100 caracteres como máximo",
+    "tooManyAttempts": "Demasiados intentos: espera un minuto e inténtalo de nuevo",
+    "invalid": "Revisa los datos introducidos e inténtalo de nuevo",
+    "failed": "Algo ha fallado, inténtalo de nuevo"
+  },
+  "Login": {
+    "title": "Iniciar sesión",
+    "rememberMe": "Recordarme",
+    "forgotPassword": "¿Has olvidado la contraseña?",
+    "submit": "Iniciar sesión",
+    "wrongCredentials": "Correo o contraseña incorrectos",
+    "noAccount": "¿No tienes una cuenta?"
+  },
+  "Register": {
+    "title": "Crear una cuenta",
+    "submit": "Crear cuenta",
+    "emailTaken": "Esta dirección de correo ya tiene una cuenta",
+    "hasAccount": "¿Ya tienes una cuenta?"
+  },
+  "ForgotPassword": {
+    "title": "Contraseña olvidada",
+    "description": "Introduce tu correo electrónico y te enviaremos un enlace para restablecer la contraseña.",
+    "submit": "Enviar el enlace",
+    "sent": "Si esta dirección pertenece a una cuenta, se ha enviado un enlace para restablecer la contraseña.",
+    "back": "Volver al inicio de sesión"
+  },
+  "ResetPassword": {
+    "title": "Restablecer la contraseña",
+    "newPassword": "Nueva contraseña",
+    "submit": "Guardar la contraseña",
+    "changed": "La contraseña se ha cambiado.",
+    "invalidLink": "Este enlace ha caducado o ya se ha usado: solicita uno nuevo."
+  },
+  "Profile": {
+    "title": "Editar el perfil",
+    "image": "URL de la imagen de perfil",
+    "submit": "Guardar los cambios",
+    "saved": "Perfil actualizado",
+    "unconfirmed": "Tu dirección {{email}} aún no está confirmada.",
+    "invalidLink": "El enlace para confirmar {{email}} ya no es válido.",
+    "resend": "Volver a enviar el correo",
+    "resent": "Correo enviado: abre su enlace para confirmar la dirección"
+  },
+  "Error": {
+    "title": "Algo ha salido mal",
+    "retry": "Reintentar"
+  },
+  "NotFound": {
+    "title": "Esta página no existe",
+    "home": "Volver a la página de inicio"
+  }
+}

@@ -1,9 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { I18nextProvider } from 'react-i18next'
-import { Provider as ReduxProvider } from 'react-redux'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeI18n } from '@/i18n'
-import { makeStore } from '@/lib/store'
+import { renderWithProviders } from '../../test/render'
 import { Counter } from './Counter'
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -11,13 +8,7 @@ const count = () => screen.getByRole('status').textContent
 
 describe('Counter', () => {
   beforeEach(() => {
-    render(
-      <I18nextProvider i18n={makeI18n()}>
-        <ReduxProvider store={makeStore()}>
-          <Counter />
-        </ReduxProvider>
-      </I18nextProvider>
-    )
+    renderWithProviders(<Counter />)
   })
 
   afterEach(() => {

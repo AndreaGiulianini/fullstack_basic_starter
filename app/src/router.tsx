@@ -3,19 +3,19 @@ import { I18nextProvider } from 'react-i18next'
 import { Provider as ReduxProvider } from 'react-redux'
 import { DefaultCatchBoundary } from '@/components/DefaultCatchBoundary'
 import { NotFound } from '@/components/NotFound'
-import { makeI18n } from '@/i18n'
+import { getPreferredLanguages, makeI18n } from '@/i18n'
 import { makeStore } from '@/lib/store'
 import { routeTree } from './routeTree.gen'
 
 // Called once per request on the server and once in the browser, so everything
 // created here is safe to hold request state
 export const getRouter = () => {
-  const i18n = makeI18n()
+  const i18n = makeI18n(getPreferredLanguages)
   let store = makeStore()
 
   const router = createRouter({
     routeTree,
-    context: { store },
+    context: { store, i18n },
     scrollRestoration: true,
     defaultPreload: 'intent',
     defaultErrorComponent: DefaultCatchBoundary,

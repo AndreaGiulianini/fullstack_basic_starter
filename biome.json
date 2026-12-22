@@ -77,6 +77,14 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["app/src/components/ui/**"],
+      "linter": {
+        "enabled": false
+      }
+    }
+  ],
   "javascript": {
     "formatter": {
       "semicolons": "asNeeded",

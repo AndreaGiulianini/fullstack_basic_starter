@@ -31,7 +31,7 @@ function HomePage() {
           i18nKey='HomePage.title'
           components={{
             // biome-ignore lint/a11y/useAnchorContent: its content comes from the translation
-            link: <a className='text-primary hover:underline' href='https://tanstack.com/start' />
+            startLink: <a className='underline underline-offset-8' href='https://tanstack.com/start' />
           }}
         />
       </h1>
