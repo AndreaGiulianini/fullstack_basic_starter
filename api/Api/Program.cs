@@ -22,6 +22,7 @@ try
     builder.AddLogging();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddAuthorization();
+    builder.Services.AddRateLimiting();
     builder.Services.AddProblemDetails();
     builder.Services.AddValidation();
     builder.Services.AddOpenApi();
@@ -34,6 +35,7 @@ try
     app.UseSerilogRequestLogging();
     app.UseExceptionHandler();
     app.UseStatusCodePages();
+    app.UseRateLimiter();
     app.UseAuthentication();
     app.UseAuthorization();
 
@@ -47,6 +49,7 @@ try
     var api = app.MapGroup("/api/v1");
     api.MapAuthEndpoints();
     api.MapUserEndpoints();
+    api.MapCounterEndpoints();
 
     if (app.Environment.IsDevelopment())
     {

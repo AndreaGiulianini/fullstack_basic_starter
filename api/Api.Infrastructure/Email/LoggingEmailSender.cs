@@ -26,7 +26,9 @@ public class LoggingEmailSender : IEmailSender<ApplicationUser>
 
     public Task SendConfirmationLinkAsync(ApplicationUser user, string email, string confirmationLink)
     {
-        return SendAsync(user, "Confirm your email", GetPath(confirmationLink));
+        // The link of Identity leads to the API, which answers with a line of text:
+        // the page of the frontend sends it the same parameters
+        return SendAsync(user, "Confirm your email", "/confirm-email" + GetUri(confirmationLink).Query);
     }
 
     public Task SendPasswordResetCodeAsync(ApplicationUser user, string email, string resetCode)
@@ -37,13 +39,14 @@ public class LoggingEmailSender : IEmailSender<ApplicationUser>
     // The endpoints of Identity send the code above: its Razor pages would send the link
     public Task SendPasswordResetLinkAsync(ApplicationUser user, string email, string resetLink)
     {
-        return SendAsync(user, "Reset your password", GetPath(resetLink));
+        return SendAsync(user, "Reset your password", GetUri(resetLink).PathAndQuery);
     }
 
-    // Identity encodes its links for HTML and takes their host from the request, where a client can write any
-    private static string GetPath(string link)
+    // Identity encodes its links for HTML and takes their host from the request, where a client can write any:
+    // only the rest of the address is good
+    private static Uri GetUri(string link)
     {
-        return new Uri(WebUtility.HtmlDecode(link)).PathAndQuery;
+        return new Uri(WebUtility.HtmlDecode(link));
     }
 
     private Task SendAsync(ApplicationUser user, string subject, string path)

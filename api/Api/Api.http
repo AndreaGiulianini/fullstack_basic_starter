@@ -5,6 +5,15 @@ GET {{Api_HostAddress}}/api/health/ready
 
 ###
 
+POST {{Api_HostAddress}}/api/v1/identity-count
+Content-Type: application/json
+
+{
+  "amount": 5
+}
+
+###
+
 # The link that confirms the address is in the log of the API
 POST {{Api_HostAddress}}/api/v1/auth/register
 Content-Type: application/json

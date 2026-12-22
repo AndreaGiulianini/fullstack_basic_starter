@@ -9,10 +9,14 @@ public abstract class ApiTestBase
 {
     protected const string Password = "Password123";
 
+    private static int _clients;
+
     protected ApiTestBase(ApiFactory factory)
     {
         Factory = factory;
         Client = factory.CreateClient();
+        // The API limits the requests of each address
+        Client.DefaultRequestHeaders.Add("X-Forwarded-For", $"10.0.0.{Interlocked.Increment(ref _clients)}");
     }
 
     protected static CancellationToken CancellationToken => TestContext.Current.CancellationToken;

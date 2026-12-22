@@ -1,4 +1,5 @@
 using Api.Core.Entities;
+using Api.Extensions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,9 @@ public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this IEndpointRouteBuilder routes)
     {
-        var group = routes.MapGroup("/auth").WithTags("Auth");
+        var group = routes.MapGroup("/auth")
+            .WithTags("Auth")
+            .RequireRateLimiting(RateLimitingExtensions.AuthPolicy);
 
         group.MapIdentityApi<ApplicationUser>();
         group.MapPost("/logout", Logout).RequireAuthorization();
@@ -22,7 +25,7 @@ public static class AuthEndpoints
     /// End the session
     /// </summary>
     /// <param name="signInManager"></param>
-    /// <param name="empty">An empty JSON object: the forms of the other sites cannot send one</param>
+    /// <param name="empty">An empty JSON object: a form on another site cannot send JSON, so it cannot end the session (CSRF)</param>
     public static async Task<NoContent> Logout(SignInManager<ApplicationUser> signInManager, [FromBody] object empty)
     {
         await signInManager.SignOutAsync();

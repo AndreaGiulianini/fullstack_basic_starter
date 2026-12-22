@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Api.Infrastructure.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261222144653_InitialCreate")]
-partial class _20261222144653_InitialCreate
+[Migration("20261222173221_InitialCreate")]
+partial class _20261222173221_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -144,68 +144,6 @@ partial class _20261222144653_InitialCreate
                 b.ToTable("data_protection_keys");
             });
 
-        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
-            {
-                b.Property<string>("Id")
-                    .HasColumnType("text")
-                    .HasColumnName("id");
-
-                b.Property<string>("ConcurrencyStamp")
-                    .IsConcurrencyToken()
-                    .HasColumnType("text")
-                    .HasColumnName("concurrency_stamp");
-
-                b.Property<string>("Name")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)")
-                    .HasColumnName("name");
-
-                b.Property<string>("NormalizedName")
-                    .HasMaxLength(256)
-                    .HasColumnType("character varying(256)")
-                    .HasColumnName("normalized_name");
-
-                b.HasKey("Id")
-                    .HasName("pk_roles");
-
-                b.HasIndex("NormalizedName")
-                    .IsUnique()
-                    .HasDatabaseName("RoleNameIndex");
-
-                b.ToTable("roles");
-            });
-
-        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
-            {
-                var id = b.Property<int>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("integer")
-                    .HasColumnName("id");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<string>("ClaimType")
-                    .HasColumnType("text")
-                    .HasColumnName("claim_type");
-
-                b.Property<string>("ClaimValue")
-                    .HasColumnType("text")
-                    .HasColumnName("claim_value");
-
-                b.Property<string>("RoleId")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("role_id");
-
-                b.HasKey("Id")
-                    .HasName("pk_role_claims");
-
-                b.HasIndex("RoleId")
-                    .HasDatabaseName("ix_role_claims_role_id");
-
-                b.ToTable("role_claims");
-            });
-
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
             {
                 var id = b.Property<int>("Id")
@@ -265,25 +203,6 @@ partial class _20261222144653_InitialCreate
                 b.ToTable("user_logins");
             });
 
-        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
-            {
-                b.Property<string>("UserId")
-                    .HasColumnType("text")
-                    .HasColumnName("user_id");
-
-                b.Property<string>("RoleId")
-                    .HasColumnType("text")
-                    .HasColumnName("role_id");
-
-                b.HasKey("UserId", "RoleId")
-                    .HasName("pk_user_roles");
-
-                b.HasIndex("RoleId")
-                    .HasDatabaseName("ix_user_roles_role_id");
-
-                b.ToTable("user_roles");
-            });
-
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
             {
                 b.Property<string>("UserId")
@@ -308,16 +227,6 @@ partial class _20261222144653_InitialCreate
                 b.ToTable("user_tokens");
             });
 
-        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
-            {
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_role_claims_roles_role_id");
-            });
-
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
             {
                 b.HasOne("Api.Core.Entities.ApplicationUser", null)
@@ -336,23 +245,6 @@ partial class _20261222144653_InitialCreate
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_user_logins_users_user_id");
-            });
-
-        modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
-            {
-                b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
-                    .WithMany()
-                    .HasForeignKey("RoleId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_user_roles_roles_role_id");
-
-                b.HasOne("Api.Core.Entities.ApplicationUser", null)
-                    .WithMany()
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
-                    .HasConstraintName("fk_user_roles_users_user_id");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>

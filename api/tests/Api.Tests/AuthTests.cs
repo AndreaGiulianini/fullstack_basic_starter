@@ -22,6 +22,21 @@ public class AuthTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Register_TooManyTimes_ReturnsTooManyRequests()
+    {
+        var statusCodes = new List<HttpStatusCode>();
+
+        for (var i = 0; i < 31; i++)
+        {
+            var response = await Client.PostAsJsonAsync("/api/v1/auth/register", new { Email, Password = "short" }, CancellationToken);
+            statusCodes.Add(response.StatusCode);
+        }
+
+        Assert.All(statusCodes[..30], statusCode => Assert.Equal(HttpStatusCode.BadRequest, statusCode));
+        Assert.Equal(HttpStatusCode.TooManyRequests, statusCodes[30]);
+    }
+
+    [Fact]
     public async Task Login_WithWrongPassword_ReturnsUnauthorized()
     {
         await RegisterAsync();

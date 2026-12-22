@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Api.Infrastructure.Data;
 
 /// <summary>
-/// Application database context with Identity support
+/// Application database context with the accounts of Identity, without its roles: this starter has none
 /// </summary>
-public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataProtectionKeyContext
+public class ApplicationDbContext : IdentityUserContext<ApplicationUser>, IDataProtectionKeyContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
@@ -25,15 +25,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IDataPro
     {
         base.OnModelCreating(builder);
 
-        // Identity would call them AspNetUsers, AspNetRoles and so on. The names of the foreign keys
-        // include the ones of these two tables, which therefore come first
+        // Identity would call them AspNetUsers, AspNetUserClaims and so on. The names of the foreign keys
+        // include the one of the users, which therefore comes first
         builder.Entity<ApplicationUser>().ToTable("users");
-        builder.Entity<IdentityRole>().ToTable("roles");
         builder.Entity<IdentityUserClaim<string>>().ToTable("user_claims");
         builder.Entity<IdentityUserLogin<string>>().ToTable("user_logins");
         builder.Entity<IdentityUserToken<string>>().ToTable("user_tokens");
-        builder.Entity<IdentityUserRole<string>>().ToTable("user_roles");
-        builder.Entity<IdentityRoleClaim<string>>().ToTable("role_claims");
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

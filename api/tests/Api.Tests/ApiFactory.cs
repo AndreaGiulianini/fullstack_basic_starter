@@ -44,6 +44,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:Redis", _valkey.GetConnectionString());
         builder.UseSetting("Elasticsearch:Uri", string.Empty);
+        // Like in compose.yaml, where Traefik writes the address of the client
+        builder.UseSetting("ForwardedHeaders_Enabled", "true");
 
         builder.ConfigureTestServices(services =>
             services.AddSingleton<IEmailSender<ApplicationUser>>(Emails));
