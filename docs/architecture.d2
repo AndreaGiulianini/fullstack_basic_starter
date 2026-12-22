@@ -56,7 +56,7 @@ classes: {
 
 browser: "Browser\nhttp://localhost" {
   class: svc
-  icon: ./icons/browser.svg
+  icon: ./icons/browser.svg {near: bottom-center}
   style.fill: "#f7fafc"
 }
 
@@ -73,18 +73,18 @@ compose: "Docker Compose — development" {
 
   traefik: "traefik\nTraefik 3.8.3\n:80 · :443 · :8080" {
     class: svc
-    icon: ./icons/traefik.svg
+    icon: ./icons/traefik.svg {near: bottom-center}
     style.fill: "#fffaf0"
   }
 
-  app: "app · TanStack Start — :3000\nReact 19 · TanStack Router · Vite 8 · Nitro\nRedux Toolkit · react-i18next · Tailwind 4" {
+  app: "app · TanStack Start — :3000\nReact 19 · TanStack Router · Vite 8\nRedux Toolkit · react-i18next · Tailwind 4" {
     class: svc
-    icon: ./icons/tanstack.svg
+    icon: ./icons/tanstack.svg {near: bottom-center}
   }
 
   api: "api · Fastify 5 — :5000\nDrizzle ORM · better-auth · Zod\nPino logs · OpenAPI + Scalar" {
     class: svc
-    icon: ./icons/fastify.svg
+    icon: ./icons/fastify.svg {near: bottom-center}
   }
 
   data: "Stateful services — defined in compose_override/development.yaml" {
@@ -95,40 +95,40 @@ compose: "Docker Compose — development" {
       font-size: 13
     }
 
-    pg: "postgres_db · Postgres 19.0 — :5432\nusers · session · account · verification" {
+    pg: "postgres_db · Postgres 19.0 — :5432\nusers · account" {
       class: store
-      icon: ./icons/postgresql.svg
+      icon: ./icons/postgresql.svg {near: bottom-center}
     }
 
-    valkey: "valkey · Valkey 9 — :6379\ncache" {
+    valkey: "valkey · Valkey 9 — :6379\nsessions · reset tokens · rate limits" {
       class: store
-      icon: ./icons/valkey.svg
+      icon: ./icons/valkey.svg {near: bottom-center}
     }
 
     es: "elasticsearch · 9.6.0 — :9200\nindex api-logs" {
       class: store
-      icon: ./icons/elasticsearch.svg
+      icon: ./icons/elasticsearch.svg {near: bottom-center}
       style.stroke: "#2f855a"
       style.fill: "#f0fff4"
     }
 
     kibana: "kibana · 9.6.0 — :5601" {
       class: svc
-      icon: ./icons/kibana.svg
+      icon: ./icons/kibana.svg {near: bottom-center}
       style.fill: "#f0fff4"
     }
   }
 }
 
-# ── Example client request: authenticated GET /api/users/:id ───────────────
-browser -> compose.traefik: "1 · GET /api/users/:id\nCookie or Bearer" {class: flow}
+# ── Example client request: authenticated GET /api/users/me ────────────────
+browser -> compose.traefik: "1 · GET /api/users/me\nCookie or Bearer" {class: flow}
 compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
-compose.api -> compose.data.pg: "3 · session lookup\n4 · Drizzle query" {class: flow}
+compose.api -> compose.data.valkey: "3 · Better Auth reads the session" {class: flow}
+compose.api -> compose.data.pg: "4 · Drizzle reads the user" {class: flow}
 compose.api -> compose.data.es: "5 · Pino ECS logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
 compose.traefik -> compose.app: "PathPrefix(/) → :3000" {class: infra}
 compose.traefik -> compose.api: "PathPrefix(/reference) → Scalar docs" {class: infra}
-compose.app -> compose.traefik: "createServerFn loader\nfetch(http://traefik/api/...)" {class: ssr}
-compose.api -> compose.data.valkey: "healthcheck" {class: infra}
+compose.app -> compose.api: "SSR · server function in a loader\nhttp://api:5000 · bypasses Traefik" {class: ssr}
 compose.data.kibana -> compose.data.es: "queries" {class: infra}
