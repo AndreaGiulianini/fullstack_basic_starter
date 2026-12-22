@@ -2,4 +2,5 @@
 
 set -eu
 
-docker exec api npm run push
+# Apply the Drizzle schema (api/src/db/schema.ts) to the database, from the api container.
+docker compose exec -T api npm run push

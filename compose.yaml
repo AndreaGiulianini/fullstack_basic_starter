@@ -1,7 +1,6 @@
 services:
   traefik:
     image: "traefik:3.8.3"
-    container_name: traefik
     environment:
       TRAEFIK_PROVIDERS_DOCKER: "true"
       TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT: "false"
@@ -22,25 +21,19 @@ services:
     build:
       context: ./app
       target: "image-${ENV}"
-      args:
-        NEXT_PUBLIC_ENVIRONMENT: "${ENV}"
-    image: app
-    container_name: app
     labels:
       - traefik.enable=true
       - traefik.http.routers.app.rule=PathPrefix(`/`)
       - traefik.http.services.app.loadbalancer.server.port=3000
     environment:
       TZ: Europe/Rome
-      NEXT_PUBLIC_ENVIRONMENT: "${ENV}"
+      API_URL: "http://api:5000"
     restart: unless-stopped
 
   api:
     build:
       context: ./api
       target: "image-${ENV}"
-    image: api
-    container_name: api
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=PathPrefix(`/api`)
@@ -48,7 +41,7 @@ services:
       - traefik.http.services.api.loadbalancer.server.port=5000
     environment:
       ENV: "${ENV}"
-      BASE_URL: "${BASE_URL:-http://localhost}"
+      BASE_URL: "${BASE_URL}"
       DB_HOST: "${DB_HOST}"
       DB_USER: "${DB_USER}"
       DB_PASS: "${DB_PASS}"
@@ -59,7 +52,7 @@ services:
       VALKEY_PORT: "${VALKEY_PORT}"
       ELASTICSEARCH_HOST: "${ELASTICSEARCH_HOST}"
       ELASTICSEARCH_PORT: "${ELASTICSEARCH_PORT}"
-      ELASTICSEARCH_USERNAME: "${ELASTICSEARCH_USERNAME:-}"
-      ELASTICSEARCH_PASSWORD: "${ELASTICSEARCH_PASSWORD:-}"
-      JWT_SECRET: "${JWT_SECRET}"
+      ELASTICSEARCH_USERNAME: "${ELASTICSEARCH_USERNAME}"
+      ELASTICSEARCH_PASSWORD: "${ELASTICSEARCH_PASSWORD}"
+      BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET}"
     restart: unless-stopped
