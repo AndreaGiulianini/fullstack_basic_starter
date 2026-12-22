@@ -9,9 +9,9 @@ public static class UserMappingExtensions
     {
         Id = user.Id,
         Email = user.Email!,
+        EmailConfirmed = user.EmailConfirmed,
         Name = user.Name,
         Image = user.Image,
-        EmailVerified = user.EmailVerified,
         CreatedAt = user.CreatedAt
     };
 }

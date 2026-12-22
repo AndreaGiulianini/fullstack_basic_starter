@@ -2,4 +2,7 @@
   <Project Path="Api/Api.csproj" />
   <Project Path="Api.Core/Api.Core.csproj" />
   <Project Path="Api.Infrastructure/Api.Infrastructure.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/Api.Tests/Api.Tests.csproj" />
+  </Folder>
 </Solution>

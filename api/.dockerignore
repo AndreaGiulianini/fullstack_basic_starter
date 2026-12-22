@@ -3,12 +3,11 @@
 **/.vs/
 **/.vscode/
 **/*.user
-**/*.suo
-**/node_modules/
-**/.git/
 **/.gitignore
 **/Dockerfile*
 **/.dockerignore
-**/docker-compose*
 **/*.md
 **/.env*
+# The tests need Docker, so they run outside the containers
+tests/
+**/TestResults/

@@ -4,54 +4,46 @@
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Build stage - Restore and build
+# Base stage - Restore dependencies
 # -----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS base
 
 WORKDIR /src
 
-# Copy solution and project files
-COPY Api.slnx global.json Directory.Build.props Directory.Packages.props ./
+# Copy the files that choose the SDK and the packages
+COPY global.json Directory.Build.props Directory.Packages.props ./
 COPY Api/Api.csproj ./Api/
 COPY Api.Core/Api.Core.csproj ./Api.Core/
 COPY Api.Infrastructure/Api.Infrastructure.csproj ./Api.Infrastructure/
 
 # Restore dependencies
-RUN dotnet restore
+RUN dotnet restore Api/Api.csproj
 
 # Copy all source files
 COPY . .
 
-# Build the application
-RUN dotnet build -c Release --no-restore
-
-# Publish the application
-RUN dotnet publish Api/Api.csproj -c Release -o /app/publish --no-build
-
 # -----------------------------------------------------------------------------
 # Development stage
 # -----------------------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:11.0 AS development
+FROM base AS development
 
-WORKDIR /src
-
-# Install EF Core tools
-RUN dotnet tool install --global dotnet-ef
-ENV PATH="$PATH:/root/.dotnet/tools"
-
-# Copy source files
-COPY . .
-
-# Restore dependencies
-RUN dotnet restore
+# Install EF Core tools (dotnet-tools.json)
+RUN dotnet tool restore
 
 EXPOSE 5000
 
-ENV ASPNETCORE_URLS=http://+:5000
+ENV ASPNETCORE_HTTP_PORTS=5000
 ENV ASPNETCORE_ENVIRONMENT=Development
 
-# Start with hot reload
-CMD ["dotnet", "watch", "run", "--project", "Api/Api.csproj", "--no-launch-profile"]
+# Restart at every change: a hot reload would ignore the new endpoints and services
+CMD ["dotnet", "watch", "--no-hot-reload", "run", "--project", "Api/Api.csproj", "--no-launch-profile"]
+
+# -----------------------------------------------------------------------------
+# Build stage - Publish for production
+# -----------------------------------------------------------------------------
+FROM base AS build
+
+RUN dotnet publish Api/Api.csproj -c Release -o /app/publish --no-restore
 
 # -----------------------------------------------------------------------------
 # Production stage
@@ -65,8 +57,7 @@ COPY --from=build /app/publish .
 
 EXPOSE 5000
 
-ENV ASPNETCORE_URLS=http://+:5000
-ENV ASPNETCORE_ENVIRONMENT=Production
+ENV ASPNETCORE_HTTP_PORTS=5000
 
 USER $APP_UID
 

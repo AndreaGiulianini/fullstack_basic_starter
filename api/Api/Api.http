@@ -1,0 +1,51 @@
+# The stack in Docker. An API started with `dotnet run` listens on http://localhost:5080
+@Api_HostAddress = http://localhost
+
+GET {{Api_HostAddress}}/api/health/ready
+
+###
+
+# The link that confirms the address is in the log of the API
+POST {{Api_HostAddress}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Password123"
+}
+
+###
+
+# The browser signs in with ?useCookies=true. Without it, the answer contains the tokens
+# @name login
+POST {{Api_HostAddress}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Password123"
+}
+
+###
+
+GET {{Api_HostAddress}}/api/v1/users/me
+Accept: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###
+
+PUT {{Api_HostAddress}}/api/v1/users/me
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "name": "John Doe",
+  "image": "https://example.com/john.png"
+}
+
+###
+
+DELETE {{Api_HostAddress}}/api/v1/users/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+###

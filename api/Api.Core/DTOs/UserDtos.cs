@@ -1,55 +1,32 @@
 using System.ComponentModel.DataAnnotations;
-using Api.Core.Validation;
 
 namespace Api.Core.DTOs;
 
 /// <summary>
-/// Safe user response DTO (excludes sensitive data)
+/// User response DTO: what a client may see of a user
 /// </summary>
 public record UserDto
 {
     public required string Id { get; init; }
     public required string Email { get; init; }
-    public string? Name { get; init; }
-    public string? Image { get; init; }
-    public bool EmailVerified { get; init; }
-    public DateTime CreatedAt { get; init; }
+    public required bool EmailConfirmed { get; init; }
+    public required string? Name { get; init; }
+    public required string? Image { get; init; }
+    public required DateTime CreatedAt { get; init; }
 }
 
 /// <summary>
-/// User creation request DTO
-/// </summary>
-public record CreateUserDto
-{
-    [Required(ErrorMessage = ValidationConstants.Email.Required)]
-    [EmailAddress(ErrorMessage = ValidationConstants.Email.Invalid)]
-    [StringLength(ValidationConstants.Email.MaxLength, ErrorMessage = ValidationConstants.Email.MaxExceeded)]
-    public string Email { get; init; } = string.Empty;
-
-    [Required(ErrorMessage = ValidationConstants.Password.Required)]
-    [StringLength(ValidationConstants.Password.MaxLength, MinimumLength = ValidationConstants.Password.MinLength, ErrorMessage = ValidationConstants.Password.Range)]
-    [RegularExpression(ValidationConstants.PasswordRegex, ErrorMessage = ValidationConstants.PasswordRegexError)]
-    public string Password { get; init; } = string.Empty;
-
-    [StringLength(ValidationConstants.Name.MaxLength, ErrorMessage = ValidationConstants.Name.MaxExceeded)]
-    [RegularExpression(ValidationConstants.NameRegex, ErrorMessage = ValidationConstants.NameRegexError)]
-    public string? Name { get; init; }
-}
-
-/// <summary>
-/// User update request DTO: an omitted field stays as it is, an empty name or image is removed
+/// User update request DTO: it replaces the whole profile, so a missing field is removed
 /// </summary>
 public record UpdateUserDto
 {
-    [StringLength(ValidationConstants.Name.MaxLength, ErrorMessage = ValidationConstants.Name.MaxExceeded)]
-    [RegularExpression(ValidationConstants.NameRegex, ErrorMessage = ValidationConstants.NameRegexError)]
+    [StringLength(100)]
     public string? Name { get; init; }
 
-    [EmailAddress(ErrorMessage = ValidationConstants.Email.Invalid)]
-    [StringLength(ValidationConstants.Email.MaxLength, ErrorMessage = ValidationConstants.Email.MaxExceeded)]
-    public string? Email { get; init; }
-
-    [RegularExpression(ValidationConstants.Image.UrlRegex, ErrorMessage = ValidationConstants.Image.InvalidUrl)]
-    [StringLength(ValidationConstants.Image.MaxLength, ErrorMessage = ValidationConstants.Image.MaxExceeded)]
+    /// <summary>
+    /// Address of a picture
+    /// </summary>
+    [Url]
+    [StringLength(2048)]
     public string? Image { get; init; }
 }
