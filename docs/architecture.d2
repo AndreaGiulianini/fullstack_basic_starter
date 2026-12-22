@@ -6,7 +6,7 @@
 vars: {
   d2-config: {
     layout-engine: elk
-    theme-id: 0
+    theme: 0
     pad: 30
   }
 }
@@ -71,7 +71,7 @@ compose: "Docker Compose — development" {
     bold: true
   }
 
-  traefik: "traefik\nTraefik 3.8.0\n:80 · :443 · :8080" {
+  traefik: "traefik\nTraefik 3.8.3\n:80 · :443 · :8080" {
     class: svc
     icon: ./icons/traefik.svg
     style.fill: "#fffaf0"
@@ -82,7 +82,7 @@ compose: "Docker Compose — development" {
     icon: ./icons/nuxt.svg
   }
 
-  api: "api · Laravel 13 — :5000\nFrankenPHP (PHP 8.5) · Caddy php_server\nEloquent · Sanctum tokens\nMonolog logs · Scramble OpenAPI" {
+  api: "api · Laravel 13 — :5000\nFrankenPHP (PHP 8.6) · Octane in production\nEloquent · Sanctum tokens\nMonolog logs · Scramble OpenAPI" {
     class: svc
     icon: ./icons/laravel.svg
   }
@@ -105,14 +105,14 @@ compose: "Docker Compose — development" {
       icon: ./icons/valkey.svg
     }
 
-    es: "elasticsearch · 9.5.7 — :9200\nindex api-logs" {
+    es: "elasticsearch · 9.6.0 — :9200\nindex api-logs" {
       class: store
       icon: ./icons/elasticsearch.svg
       style.stroke: "#2f855a"
       style.fill: "#f0fff4"
     }
 
-    kibana: "kibana · 9.5.7 — :5601" {
+    kibana: "kibana · 9.6.0 — :5601" {
       class: svc
       icon: ./icons/kibana.svg
       style.fill: "#f0fff4"
@@ -120,15 +120,15 @@ compose: "Docker Compose — development" {
   }
 }
 
-# ── Example client request: authenticated GET /api/users/{id} ──────────────
-browser -> compose.traefik: "1 · GET /api/users/{id}\nAuthorization: Bearer <token>" {class: flow}
+# ── Example client request: authenticated GET /api/users/{user} ──────────────
+browser -> compose.traefik: "1 · GET /api/users/{user}\nAuthorization: Bearer <token>" {class: flow}
 compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
-compose.api -> compose.data.pg: "3 · auth:sanctum resolves token\n4 · Eloquent reads user" {class: flow}
-compose.api -> compose.data.valkey: "4 · cache" {class: flow}
-compose.api -> compose.data.es: "5 · Monolog ships logs" {class: flow}
+compose.api -> compose.data.pg: "3 · auth:sanctum resolves token\n4 · Eloquent reads the user" {class: flow}
+compose.api -> compose.data.es: "5 · Monolog ships the logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
 compose.traefik -> compose.app: "PathPrefix(/) → :3000" {class: infra}
 compose.traefik -> compose.api: "PathPrefix(/reference) → Scramble docs" {class: infra}
 compose.app -> compose.api: "Nitro BFF route — server only\nfetch(http://api:5000/...) · bypasses Traefik" {class: ssr}
+compose.api -> compose.data.valkey: "healthcheck" {class: infra}
 compose.data.kibana -> compose.data.es: "queries" {class: infra}
