@@ -1,55 +1,42 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { useTranslation } from 'react-i18next'
-import Counter from '@/components/counter/Counter'
-import styles from '@/styles/Home.module.css'
+import { Trans, useTranslation } from 'react-i18next'
+import { Counter } from '@/components/Counter'
 
-type HealthcheckPayload = {
-  success: boolean
-  message: string
-}
-
-const fetchHealthcheck = createServerFn({ method: 'GET' }).handler(async () => {
+// Runs on the server only, which needs the full address of the API: the browser
+// reaches it on the same origin as the pages
+const getApiHealth = createServerFn({ method: 'GET' }).handler(async () => {
   try {
-    const res = await fetch('http://traefik/api/healthcheck/ping') // Use traefik for server call, /api on client side
-    if (!res.ok) {
-      return { ok: false as const, status: res.status }
-    }
-    const contentType = res.headers.get('content-type')
-    if (!contentType?.includes('application/json')) {
-      return { ok: false as const, status: res.status }
-    }
-    return { ok: true as const, payload: (await res.json()) as HealthcheckPayload }
+    const response = await fetch(`${process.env.API_URL}/api/health`)
+    return { online: response.ok }
   } catch (error) {
-    console.error('Failed to fetch healthcheck:', error)
-    return { ok: false as const, status: 'unreachable' as const }
+    console.error('Failed to fetch the API health:', error)
+    return { online: false }
   }
 })
 
 export const Route = createFileRoute('/')({
-  component: HomePage,
-  loader: () => fetchHealthcheck()
+  loader: () => getApiHealth(),
+  component: HomePage
 })
 
 function HomePage() {
   const { t } = useTranslation()
-  const health = Route.useLoaderData()
+  const { online } = Route.useLoaderData()
 
   return (
-    <div className={styles.container}>
-      <main className={styles.main}>
-        <h1 className={styles.title}>
-          {t('HomePage.title')} <a href='https://tanstack.com/start'>TanStack Start!</a>
-        </h1>
-        <p>API health: {health.ok ? 'ok' : `down (${health.status})`}</p>
-        <Counter />
-      </main>
-
-      <footer className={styles.footer}>
-        <a href='https://tanstack.com' target='_blank' rel='noopener noreferrer'>
-          Powered by TanStack
-        </a>
-      </footer>
-    </div>
+    <main className='flex flex-1 flex-col items-center justify-center gap-8 p-8 text-center'>
+      <h1 className='text-4xl font-bold sm:text-6xl'>
+        <Trans
+          i18nKey='HomePage.title'
+          components={{
+            // biome-ignore lint/a11y/useAnchorContent: its content comes from the translation
+            link: <a className='text-primary hover:underline' href='https://tanstack.com/start' />
+          }}
+        />
+      </h1>
+      <Counter />
+      <p className='text-sm text-muted-foreground'>{online ? t('HomePage.apiOnline') : t('HomePage.apiOffline')}</p>
+    </main>
   )
 }

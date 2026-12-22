@@ -13,12 +13,10 @@ export default defineConfig({
     port: 3000,
     host: '0.0.0.0'
   },
-  resolve: {
-    tsconfigPaths: true
-  },
+  resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
-    tanstackStart({ srcDirectory: 'src' }),
+    tanstackStart(),
     viteReact(),
     nitro({ devServer: { accessControl: { trustedIPs, trustedHosts: ['localhost'] } } })
   ]

@@ -1,15 +1,10 @@
 node_modules
 .output
+.nitro
 .tanstack
-dist
-build
-.next
-.angular
-.vscode
 .git
 .gitignore
 .env
 .env.*
-!.env.example
 *.log
 .DS_Store
