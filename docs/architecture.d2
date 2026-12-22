@@ -6,7 +6,7 @@
 vars: {
   d2-config: {
     layout-engine: elk
-    theme-id: 0
+    theme: 0
     pad: 30
   }
 }
@@ -64,18 +64,18 @@ compose: "Docker Compose — development" {
     bold: true
   }
 
-  traefik: "traefik\nTraefik 3.8.0\n:80 · :443 · :8080" {
+  traefik: "traefik\nTraefik 3.8.3\n:80 · :443 · :8080" {
     class: svc
     icon: ./icons/traefik.svg
     style.fill: "#fffaf0"
   }
 
-  app: "app · Angular 22 — :4200 dev / :80 prod\nStandalone components · Signals\nZoneless change detection · SCSS" {
+  app: "app · Angular 22 — :4200\nStandalone components · Signals\nZoneless change detection · SCSS" {
     class: svc
     icon: ./icons/angular.svg
   }
 
-  api: "api · ASP.NET Core 11 — :5000\nClean Architecture · EF Core 11\nIdentity + JWT · Asp.Versioning /api/v1\nSerilog logs · Swashbuckle" {
+  api: "api · ASP.NET Core 11 — :5000\nClean Architecture · EF Core 11\nIdentity + JWT · Asp.Versioning /api/v1\nSerilog logs · OpenAPI + Scalar" {
     class: svc
     icon: ./icons/dotnet.svg
   }
@@ -98,14 +98,14 @@ compose: "Docker Compose — development" {
       icon: ./icons/valkey.svg
     }
 
-    es: "elasticsearch · 9.5.7 — :9200\ndata stream logs-api-default" {
+    es: "elasticsearch · 9.6.0 — :9200\ndata stream logs-api-default" {
       class: store
       icon: ./icons/elasticsearch.svg
       style.stroke: "#2f855a"
       style.fill: "#f0fff4"
     }
 
-    kibana: "kibana · 9.5.7 — :5601" {
+    kibana: "kibana · 9.6.0 — :5601" {
       class: svc
       icon: ./icons/kibana.svg
       style.fill: "#f0fff4"
@@ -117,10 +117,10 @@ compose: "Docker Compose — development" {
 browser -> compose.traefik: "1 · GET /api/v1/users/{id}\nHttpOnly JWT cookie" {class: flow}
 compose.traefik -> compose.api: "2 · PathPrefix(/api) priority 10\n→ api:5000" {class: flow}
 compose.api -> compose.data.pg: "3 · JWT validated, session read\n4 · EF Core query" {class: flow}
-compose.api -> compose.data.valkey: "4 · cache" {class: flow}
 compose.api -> compose.data.es: "5 · Serilog sink" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
 compose.traefik -> compose.app: "PathPrefix(/) priority 1\n→ :4200" {class: infra}
-compose.traefik -> compose.api: "PathPrefix(/swagger)\nDevelopment only" {class: infra}
+compose.traefik -> compose.api: "PathPrefix(/reference)\nDevelopment only" {class: infra}
+compose.api -> compose.data.valkey: "healthcheck" {class: infra}
 compose.data.kibana -> compose.data.es: "queries" {class: infra}
