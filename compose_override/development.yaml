@@ -16,7 +16,7 @@ services:
 
   app:
     environment:
-      # Docker's private ranges, where Traefik gets its address
+      # Docker's private ranges, where Traefik gets its address.
       DEV_TRUSTED_PROXIES: "172.16.0.0/12,192.168.0.0/16"
     develop:
       watch:
@@ -48,6 +48,7 @@ services:
       POSTGRES_USER: "${DB_USER}"
       POSTGRES_PASSWORD: "${DB_PASS}"
       POSTGRES_DB: "${DB_NAME}"
+    restart: unless-stopped
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -73,6 +74,7 @@ services:
       - discovery.type=single-node
       - xpack.security.enabled=false
       - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9200:9200"
     volumes:
@@ -87,7 +89,7 @@ services:
     image: "docker.elastic.co/kibana/kibana:9.6.0"
     environment:
       - "ELASTICSEARCH_HOSTS=http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
-      - xpack.security.enabled=false
+    restart: unless-stopped
     ports:
       - "127.0.0.1:5601:5601"
     depends_on:
