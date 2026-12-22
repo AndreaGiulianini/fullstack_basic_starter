@@ -1,5 +1,5 @@
 # =============================================================================
-# Angular 21 Dockerfile
+# Angular 22 Dockerfile
 # Multi-stage build for development and production
 # =============================================================================
 
@@ -13,8 +13,8 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies (use npm install since package-lock.json may not exist)
-RUN npm install
+# Install dependencies
+RUN npm ci --no-audit --no-fund
 
 # Copy source files
 COPY . .
@@ -45,12 +45,14 @@ FROM node:26-slim AS production
 WORKDIR /app
 
 # Install a lightweight static file server
-RUN npm install -g serve
+RUN npm install -g serve@14
 
 # Copy built application from build stage
 COPY --from=build /app/dist/fullstack-app/browser ./dist
 
 EXPOSE 4200
 
-# Serve static files with SPA fallback (port matches the Traefik target ${APP_PORT:-4200})
+USER node
+
+# Serve static files with SPA fallback (the Traefik label in compose.yaml points to this port)
 CMD ["serve", "-s", "dist", "-l", "4200"]

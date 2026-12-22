@@ -1,24 +1,20 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from "@angular/core";
+import { RouterOutlet } from "@angular/router";
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
+  selector: "app-root",
   imports: [RouterOutlet],
   template: `
     <main class="app-container">
       <router-outlet />
     </main>
   `,
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styles: [`
+  styles: `
     .app-container {
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
-  `]
+  `,
 })
-export class AppComponent {
-  title = 'Fullstack App';
-}
+export class AppComponent {}

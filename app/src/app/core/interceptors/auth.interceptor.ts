@@ -8,7 +8,7 @@ import { AuthService } from "@core/services/auth.service";
  * - Ensures credentials (cookies) are sent with requests
  * - Handles 401 responses by clearing auth state and redirecting to login
  *
- * Note: JWT token is now in HttpOnly cookie, so we don't need to manually add Authorization header
+ * Note: JWT token is in an HttpOnly cookie, so we don't need to manually add Authorization header
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
@@ -20,7 +20,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(clonedRequest).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
+      // Signed out, a 401 is an expected answer (wrong password, no session yet)
+      if (error.status === 401 && authService.isAuthenticated()) {
         // Handle unauthorized errors by clearing auth state
         authService.handleUnauthorized();
       }

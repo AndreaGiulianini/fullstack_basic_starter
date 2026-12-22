@@ -1,43 +1,55 @@
-import { Component, inject, ChangeDetectionStrategy } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, inject, signal } from "@angular/core";
+import {
+  email,
+  form,
+  FormField,
+  FormRoot,
+  minLength,
+  required,
+} from "@angular/forms/signals";
 import { RouterLink } from "@angular/router";
+import { lastValueFrom } from "rxjs";
+import { Messages } from "@core/constants/messages.constants";
+import { ValidationMessages } from "@core/constants/validation.constants";
 import { AuthService } from "@core/services/auth.service";
-import { getFormFieldError } from "@core/constants/validation.constants";
+import { extractErrorMessage } from "@core/utils/error-message";
+import { visibleError } from "@core/utils/visible-error";
 
 @Component({
   selector: "app-login",
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [FormField, FormRoot, RouterLink],
   templateUrl: "./login.component.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./login.component.scss",
 })
 export class LoginComponent {
-  private fb = inject(FormBuilder);
-  authService = inject(AuthService);
+  private authService = inject(AuthService);
+  protected readonly visibleError = visibleError;
 
-  loginForm = this.fb.group({
-    email: ["", [Validators.required, Validators.email]],
-    password: ["", [Validators.required, Validators.minLength(8)]],
-    rememberMe: [false],
-  });
+  protected readonly error = signal<string | null>(null);
 
-  onSubmit(): void {
-    if (this.loginForm.valid) {
-      this.authService.clearError();
-      const { email, password, rememberMe } = this.loginForm.getRawValue();
-      this.authService
-        .login({ email: email!, password: password!, rememberMe: rememberMe! })
-        .subscribe({
-          error: () => {
-            // Error is handled in service
-          },
-        });
-    }
-  }
-
-  getErrorMessage(field: string): string {
-    return getFormFieldError(this.loginForm, field);
-  }
+  protected readonly loginForm = form(
+    signal({ email: "", password: "", rememberMe: false }),
+    (path) => {
+      required(path.email, { message: ValidationMessages.required("Email") });
+      email(path.email, { message: ValidationMessages.email });
+      required(path.password, {
+        message: ValidationMessages.required("Password"),
+      });
+      minLength(path.password, 8, { message: ValidationMessages.minLength(8) });
+    },
+    {
+      submission: {
+        action: async (field) => {
+          this.error.set(null);
+          try {
+            await lastValueFrom(this.authService.login(field().value()));
+          } catch (err) {
+            this.error.set(
+              extractErrorMessage(err, Messages.error.loginFailed),
+            );
+          }
+        },
+      },
+    },
+  );
 }

@@ -1,84 +1,66 @@
-import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, inject, signal } from "@angular/core";
+import {
+  email,
+  form,
+  FormField,
+  FormRoot,
+  required,
+} from "@angular/forms/signals";
 import { RouterLink } from "@angular/router";
+import { lastValueFrom } from "rxjs";
+import { Messages } from "@core/constants/messages.constants";
+import { ValidationMessages } from "@core/constants/validation.constants";
 import { AuthService } from "@core/services/auth.service";
 import { UserService } from "@core/services/user.service";
-import { Messages } from "@core/constants/messages.constants";
-import { getFormFieldError } from "@core/constants/validation.constants";
-import { extractErrorMessage } from "@core/models/api.models";
+import { extractErrorMessage } from "@core/utils/error-message";
+import { visibleError } from "@core/utils/visible-error";
+import { HeaderComponent } from "@shared/header/header.component";
 
 @Component({
   selector: "app-user",
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [FormField, FormRoot, HeaderComponent, RouterLink],
   templateUrl: "./user.component.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./user.component.scss",
 })
-export class UserComponent implements OnInit {
-  private fb = inject(FormBuilder);
+export class UserComponent {
   private authService = inject(AuthService);
   private userService = inject(UserService);
+  protected readonly visibleError = visibleError;
 
-  profileForm = this.fb.group({
-    name: [""],
-    email: ["", [Validators.required, Validators.email]],
-    image: [""],
-  });
+  protected readonly successMessage = signal<string | null>(null);
+  protected readonly errorMessage = signal<string | null>(null);
 
-  saving = signal(false);
-  successMessage = signal<string | null>(null);
-  errorMessage = signal<string | null>(null);
+  // authGuard only lets signed-in users in, so the user is already there
+  private readonly user = this.authService.user()!;
 
-  ngOnInit(): void {
-    const user = this.authService.user();
-    if (user) {
-      this.profileForm.patchValue({
-        name: user.name ?? "",
-        email: user.email,
-        image: user.image ?? "",
-      });
-    }
-  }
-
-  onSubmit(): void {
-    if (!this.profileForm.valid) return;
-
-    const user = this.authService.user();
-    if (!user) return;
-
-    this.saving.set(true);
-    this.successMessage.set(null);
-    this.errorMessage.set(null);
-
-    const { name, email, image } = this.profileForm.getRawValue();
-    this.userService
-      .update(user.id, {
-        name: name || undefined,
-        email: email!,
-        image: image || undefined,
-      })
-      .subscribe({
-        next: () => {
-          this.successMessage.set(Messages.success.profileUpdated);
-          this.saving.set(false);
-          this.authService.getSession().subscribe();
+  protected readonly profileForm = form(
+    signal({
+      name: this.user.name ?? "",
+      email: this.user.email,
+      image: this.user.image ?? "",
+    }),
+    (path) => {
+      required(path.email, { message: ValidationMessages.required("Email") });
+      email(path.email, { message: ValidationMessages.email });
+    },
+    {
+      submission: {
+        action: async (field) => {
+          this.successMessage.set(null);
+          this.errorMessage.set(null);
+          try {
+            await lastValueFrom(
+              this.userService.update(this.user.id, field().value()),
+            );
+            await lastValueFrom(this.authService.getSession());
+            this.successMessage.set(Messages.success.profileUpdated);
+          } catch (err) {
+            this.errorMessage.set(
+              extractErrorMessage(err, Messages.error.failedToUpdateProfile),
+            );
+          }
         },
-        error: (err) => {
-          this.errorMessage.set(
-            extractErrorMessage(err, Messages.error.failedToUpdateProfile),
-          );
-          this.saving.set(false);
-        },
-      });
-  }
-
-  getErrorMessage(field: string): string {
-    return getFormFieldError(this.profileForm, field);
-  }
-
-  logout(): void {
-    this.authService.logout().subscribe();
-  }
+      },
+    },
+  );
 }

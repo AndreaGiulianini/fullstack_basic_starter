@@ -1,54 +1,54 @@
-import { Component, inject, signal, ChangeDetectionStrategy } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { FormBuilder, ReactiveFormsModule, Validators } from "@angular/forms";
+import { Component, inject, signal } from "@angular/core";
+import {
+  email,
+  form,
+  FormField,
+  FormRoot,
+  required,
+} from "@angular/forms/signals";
 import { RouterLink } from "@angular/router";
-import { AuthService } from "@core/services/auth.service";
+import { lastValueFrom } from "rxjs";
 import { Messages } from "@core/constants/messages.constants";
-import { getFormFieldError } from "@core/constants/validation.constants";
-import { extractErrorMessage } from "@core/models/api.models";
+import { ValidationMessages } from "@core/constants/validation.constants";
+import { AuthService } from "@core/services/auth.service";
+import { extractErrorMessage } from "@core/utils/error-message";
+import { visibleError } from "@core/utils/visible-error";
 
 @Component({
   selector: "app-forgot-password",
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [FormField, FormRoot, RouterLink],
   templateUrl: "./forgot-password.component.html",
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: "./forgot-password.component.scss",
 })
 export class ForgotPasswordComponent {
-  private fb = inject(FormBuilder);
   private authService = inject(AuthService);
+  protected readonly visibleError = visibleError;
 
-  forgotForm = this.fb.group({
-    email: ["", [Validators.required, Validators.email]],
-  });
+  protected readonly error = signal<string | null>(null);
+  protected readonly submitted = signal(false);
 
-  loading = signal(false);
-  error = signal<string | null>(null);
-  submitted = signal(false);
-
-  onSubmit(): void {
-    if (this.forgotForm.valid) {
-      this.loading.set(true);
-      this.error.set(null);
-
-      const { email } = this.forgotForm.getRawValue();
-      this.authService.forgotPassword(email!).subscribe({
-        next: () => {
-          this.submitted.set(true);
-          this.loading.set(false);
+  protected readonly forgotForm = form(
+    signal({ email: "" }),
+    (path) => {
+      required(path.email, { message: ValidationMessages.required("Email") });
+      email(path.email, { message: ValidationMessages.email });
+    },
+    {
+      submission: {
+        action: async (field) => {
+          this.error.set(null);
+          try {
+            await lastValueFrom(
+              this.authService.forgotPassword(field().value().email),
+            );
+            this.submitted.set(true);
+          } catch (err) {
+            this.error.set(
+              extractErrorMessage(err, Messages.error.failedToSendResetEmail),
+            );
+          }
         },
-        error: (err) => {
-          this.error.set(
-            extractErrorMessage(err, Messages.error.failedToSendResetEmail),
-          );
-          this.loading.set(false);
-        },
-      });
-    }
-  }
-
-  getErrorMessage(field: string): string {
-    return getFormFieldError(this.forgotForm, field);
-  }
+      },
+    },
+  );
 }

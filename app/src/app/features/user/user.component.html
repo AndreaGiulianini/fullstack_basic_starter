@@ -1,79 +1,59 @@
 <div class="user-container">
-    <header class="header">
-        <div class="logo">Fullstack App</div>
-        <nav>
-            <a routerLink="/home" class="nav-link">Home</a>
-            <button (click)="logout()" class="btn-logout">Logout</button>
-        </nav>
-    </header>
+  <app-header link="/home" label="Home" />
 
-    <main class="main-content">
-        <div class="profile-card">
-            <h1>Edit Profile</h1>
+  <main class="main-content">
+    <div class="profile-card">
+      <h1>Edit Profile</h1>
 
-            @if (successMessage()) {
-                <div class="success-message">
-                    {{ successMessage() }}
-                </div>
-            }
+      @if (successMessage()) {
+        <div class="success-message">{{ successMessage() }}</div>
+      }
 
-            @if (errorMessage()) {
-                <div class="error-message">
-                    {{ errorMessage() }}
-                </div>
-            }
+      @if (errorMessage()) {
+        <div class="error-message">{{ errorMessage() }}</div>
+      }
 
-            <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
-                <div class="form-group">
-                    <label for="name">Name</label>
-                    <input
-                        type="text"
-                        id="name"
-                        formControlName="name"
-                    />
-                </div>
-
-                <div class="form-group">
-                    <label for="email">Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        formControlName="email"
-                        [class.invalid]="
-                            profileForm.get('email')?.invalid &&
-                            profileForm.get('email')?.touched
-                        "
-                    />
-                    @if (getErrorMessage("email")) {
-                        <span class="field-error">{{ getErrorMessage("email") }}</span>
-                    }
-                </div>
-
-                <div class="form-group">
-                    <label for="image">Profile Image URL</label>
-                    <input
-                        type="url"
-                        id="image"
-                        formControlName="image"
-                        placeholder="https://example.com/image.jpg"
-                    />
-                </div>
-
-                <div class="form-actions">
-                    <a routerLink="/home" class="btn-secondary">Cancel</a>
-                    <button
-                        type="submit"
-                        [disabled]="profileForm.invalid || saving()"
-                        class="btn-primary"
-                    >
-                        @if (saving()) {
-                            <span>Saving...</span>
-                        } @else {
-                            <span>Save Changes</span>
-                        }
-                    </button>
-                </div>
-            </form>
+      <form [formRoot]="profileForm">
+        <div class="form-group">
+          <label for="name">Name</label>
+          <input type="text" id="name" autocomplete="name" [formField]="profileForm.name" />
         </div>
-    </main>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            autocomplete="email"
+            [formField]="profileForm.email"
+            [class.invalid]="visibleError(profileForm.email())"
+          />
+          @if (visibleError(profileForm.email()); as message) {
+            <span class="field-error">{{ message }}</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="image">Profile Image URL</label>
+          <input
+            type="url"
+            id="image"
+            placeholder="https://example.com/image.jpg"
+            [formField]="profileForm.image"
+          />
+        </div>
+
+        <div class="form-actions">
+          <a routerLink="/home" class="btn-secondary">Cancel</a>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="profileForm().invalid() || profileForm().submitting()"
+          >
+            {{ profileForm().submitting() ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
 </div>

@@ -2,20 +2,14 @@
   <div class="auth-card">
     <h1>Create Account</h1>
 
-    @if (authService.error()) {
-      <div class="error-message">
-        {{ authService.error() }}
-      </div>
+    @if (error()) {
+      <div class="error-message">{{ error() }}</div>
     }
 
-    <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+    <form [formRoot]="registerForm">
       <div class="form-group">
         <label for="name">Name (optional)</label>
-        <input
-          type="text"
-          id="name"
-          formControlName="name"
-        />
+        <input type="text" id="name" autocomplete="name" [formField]="registerForm.name" />
       </div>
 
       <div class="form-group">
@@ -23,14 +17,12 @@
         <input
           type="email"
           id="email"
-          formControlName="email"
-          [class.invalid]="
-            registerForm.get('email')?.invalid &&
-            registerForm.get('email')?.touched
-          "
+          autocomplete="email"
+          [formField]="registerForm.email"
+          [class.invalid]="visibleError(registerForm.email())"
         />
-        @if (getErrorMessage("email")) {
-          <span class="field-error">{{ getErrorMessage("email") }}</span>
+        @if (visibleError(registerForm.email()); as message) {
+          <span class="field-error">{{ message }}</span>
         }
       </div>
 
@@ -39,14 +31,12 @@
         <input
           type="password"
           id="password"
-          formControlName="password"
-          [class.invalid]="
-            registerForm.get('password')?.invalid &&
-            registerForm.get('password')?.touched
-          "
+          autocomplete="new-password"
+          [formField]="registerForm.password"
+          [class.invalid]="visibleError(registerForm.password())"
         />
-        @if (getErrorMessage("password")) {
-          <span class="field-error">{{ getErrorMessage("password") }}</span>
+        @if (visibleError(registerForm.password()); as message) {
+          <span class="field-error">{{ message }}</span>
         }
       </div>
 
@@ -55,24 +45,21 @@
         <input
           type="password"
           id="confirmPassword"
-          formControlName="confirmPassword"
-          [class.invalid]="passwordMismatch"
+          autocomplete="new-password"
+          [formField]="registerForm.confirmPassword"
+          [class.invalid]="visibleError(registerForm.confirmPassword())"
         />
-        @if (passwordMismatch) {
-          <span class="field-error">Passwords do not match</span>
+        @if (visibleError(registerForm.confirmPassword()); as message) {
+          <span class="field-error">{{ message }}</span>
         }
       </div>
 
       <button
         type="submit"
-        [disabled]="registerForm.invalid || authService.loading()"
         class="btn-primary"
+        [disabled]="registerForm().invalid() || registerForm().submitting()"
       >
-        @if (authService.loading()) {
-          <span>Creating account...</span>
-        } @else {
-          <span>Register</span>
-        }
+        {{ registerForm().submitting() ? 'Creating account...' : 'Register' }}
       </button>
     </form>
 
