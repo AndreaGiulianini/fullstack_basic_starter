@@ -83,7 +83,7 @@ The diagram is drawn from [`docs/architecture.d2`](docs/architecture.d2). After 
 ### **Prerequisites**
 - Docker with Docker Compose, and about 5 GB of memory for the containers
 - Git, and Bash for the scripts: on Windows, work inside [WSL 2](https://learn.microsoft.com/windows/wsl/install)
-- Ports 80, 443, 5432, 5601, 6379, 8080 and 9200 free
+- Ports 80, 443, 5432, 5601, 6379, 8080 and 9200 free (if 443 is not, set another one as `HTTPS_PORT` in `.env`)
 
 ### **1. Clone and Setup**
 ```bash
