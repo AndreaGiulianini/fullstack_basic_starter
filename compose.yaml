@@ -1,7 +1,6 @@
 services:
   traefik:
     image: "traefik:3.8.3"
-    container_name: traefik
     environment:
       TRAEFIK_PROVIDERS_DOCKER: "true"
       TRAEFIK_PROVIDERS_DOCKER_EXPOSEDBYDEFAULT: "false"
@@ -21,13 +20,10 @@ services:
   app:
     build:
       context: ./app
-      target: "${ENV:-development}"
-    image: app
-    container_name: app
+      target: "${ENV}"
     labels:
       - traefik.enable=true
       - traefik.http.routers.app.rule=PathPrefix(`/`)
-      - traefik.http.routers.app.priority=1
       - traefik.http.services.app.loadbalancer.server.port=4200
     environment:
       TZ: Europe/Rome
@@ -36,28 +32,19 @@ services:
   api:
     build:
       context: ./api
-      target: "${ENV:-development}"
-    image: api
-    container_name: api
+      target: "${ENV}"
     labels:
       - traefik.enable=true
       - traefik.http.routers.api.rule=PathPrefix(`/api`)
-      - traefik.http.routers.api.priority=10
       - traefik.http.routers.reference.rule=PathPrefix(`/reference`)
-      - traefik.http.routers.reference.priority=10
       - traefik.http.services.api.loadbalancer.server.port=5000
     environment:
-      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Development}"
-      # Only Traefik reaches this container, so the client address it forwards can be trusted
+      # Only Traefik reaches this container, so the client address it forwards can be trusted.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       ConnectionStrings__DefaultConnection: "Host=${DB_HOST};Port=${DB_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASS}"
-      Jwt__Secret: "${JWT_SECRET}"
-      Jwt__Issuer: "fullstack-api"
-      Jwt__Audience: "fullstack-app"
-      Redis__ConnectionString: "${VALKEY_HOST}:${VALKEY_PORT},password=${VALKEY_PASS}"
-      Elasticsearch__Uri: "http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
-      Elasticsearch__Username: "${ELASTICSEARCH_USERNAME:-}"
-      Elasticsearch__Password: "${ELASTICSEARCH_PASSWORD:-}"
-      Cors__AllowedOrigins: "http://localhost:4200,${BASE_URL:-http://localhost}"
-      App__FrontendUrl: "${BASE_URL:-http://localhost}"
+      ConnectionStrings__Redis: "${VALKEY_HOST}:${VALKEY_PORT},password=${VALKEY_PASS}"
+      Elasticsearch__Uri: "${ELASTICSEARCH_HOST:+http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}}"
+      Elasticsearch__Username: "${ELASTICSEARCH_USERNAME}"
+      Elasticsearch__Password: "${ELASTICSEARCH_PASSWORD}"
+      Email__BaseUrl: "${BASE_URL}"
     restart: unless-stopped

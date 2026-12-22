@@ -57,26 +57,26 @@ clean_build() {
 # Function to setup compose files
 setup_compose_files() {
     echo -e "${BLUE}Configuring compose files for ${ENVIRONMENT} environment...${NC}"
-    
+
     # Compose reads ENV to pick the image stage: the value set here wins over the one in .env
     export ENV="$ENVIRONMENT"
-    
+
     # Set compose files array
     COMPOSE_FILES=("compose.yaml" "compose_override/${ENVIRONMENT}.yaml")
-    
+
     # Build the -f flags
     COMPOSE_FLAGS=""
     for file in "${COMPOSE_FILES[@]}"; do
         COMPOSE_FLAGS="$COMPOSE_FLAGS -f $file"
     done
-    
+
     echo -e "${GREEN}Using compose files: ${COMPOSE_FILES[*]}${NC}"
 }
 
 # Function to start services
 start_services() {
     echo -e "${BLUE}Starting services...${NC}"
-    
+
     if [[ "$WATCH_MODE" == true && "$ENVIRONMENT" == "development" ]]; then
         echo -e "${YELLOW}Starting in watch mode for development...${NC}"
         docker compose $COMPOSE_FLAGS down && docker compose $COMPOSE_FLAGS watch

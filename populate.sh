@@ -5,13 +5,11 @@ set -eu
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Default values
 ENVIRONMENT="development"
-CREATE_MIGRATION=false
 MIGRATION_NAME=""
 
 # Function to display help
@@ -40,7 +38,6 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         -c|--create)
-            CREATE_MIGRATION=true
             MIGRATION_NAME="$2"
             shift 2
             ;;
@@ -56,40 +53,22 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Set compose files
-COMPOSE_CMD="docker compose -f compose.yaml -f compose_override/${ENVIRONMENT}.yaml"
+# Release has files of its own: in the same container dotnet watch may be writing the Debug ones
+EF_OPTIONS="--project Api.Infrastructure --startup-project Api --configuration Release"
 
-echo -e "${BLUE}=== Database Migration Script ===${NC}"
-echo -e "Environment: ${GREEN}${ENVIRONMENT}${NC}"
-echo ""
-
-# Wait for the database to be ready (in production it is an external service)
-if [[ "$ENVIRONMENT" == "development" ]]; then
-    echo -e "${YELLOW}Waiting for PostgreSQL to be ready...${NC}"
-    until docker exec postgres_db pg_isready -U "${DB_USER:-postgres}" > /dev/null 2>&1; do
-        echo -e "${YELLOW}PostgreSQL is unavailable - sleeping${NC}"
-        sleep 2
-    done
-    echo -e "${GREEN}PostgreSQL is ready!${NC}"
-fi
-
-if [[ "$CREATE_MIGRATION" == true ]]; then
-    # Create a new migration
-    if [[ -z "$MIGRATION_NAME" ]]; then
-        echo -e "${RED}Error: Migration name is required when using -c/--create${NC}"
-        exit 1
-    fi
+if [[ -n "$MIGRATION_NAME" ]]; then
     echo -e "${BLUE}Creating new migration: ${MIGRATION_NAME}...${NC}"
-    $COMPOSE_CMD exec -T api dotnet ef migrations add "$MIGRATION_NAME" --project Api.Infrastructure --startup-project Api
-    echo -e "${GREEN}Migration '${MIGRATION_NAME}' created successfully!${NC}"
+    docker compose exec -T api dotnet ef migrations add "$MIGRATION_NAME" $EF_OPTIONS
+    # The container works on a copy of the sources
+    docker compose cp api:/src/Api.Infrastructure/Migrations api/Api.Infrastructure
+    echo -e "${GREEN}Migration '${MIGRATION_NAME}' created in api/Api.Infrastructure/Migrations${NC}"
 elif [[ "$ENVIRONMENT" == "production" ]]; then
     # The production image has neither the SDK nor dotnet-ef: the API applies its own migrations
     echo -e "${BLUE}Applying pending EF Core migrations...${NC}"
-    $COMPOSE_CMD exec -T api dotnet Api.dll --migrate
+    docker compose exec -T api dotnet Api.dll --migrate
     echo -e "${GREEN}Database migration completed successfully!${NC}"
 else
-    # Apply pending migrations
     echo -e "${BLUE}Applying pending EF Core migrations...${NC}"
-    $COMPOSE_CMD exec -T api dotnet ef database update --project Api.Infrastructure --startup-project Api
+    docker compose exec -T api dotnet ef database update $EF_OPTIONS
     echo -e "${GREEN}Database migration completed successfully!${NC}"
 fi
