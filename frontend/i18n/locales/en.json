@@ -1,7 +1,9 @@
 {
   "HomePage": {
-    "title": "Welcome to",
-    "subtitle": "A modern full-stack application built with Nuxt 4"
+    "title": "Welcome to {framework}!",
+    "subtitle": "A modern full-stack application built with Nuxt 4",
+    "apiUp": "The API is online",
+    "apiDown": "The API is unreachable"
   },
   "Counter": {
     "title": "Counter",
@@ -9,10 +11,24 @@
     "decrement": "Decrement",
     "incrementAsync": "Increment Async",
     "reset": "Reset",
-    "count": "Count",
-    "status": "Status"
+    "amount": "Amount",
+    "status": "Status",
+    "idle": "Idle",
+    "loading": "Loading",
+    "failed": "Failed"
   },
   "Language": {
     "select": "Select Language"
+  },
+  "ColorMode": {
+    "select": "Select Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "ErrorPage": {
+    "notFound": "This page does not exist",
+    "generic": "Something went wrong",
+    "home": "Back to the home page"
   }
 }

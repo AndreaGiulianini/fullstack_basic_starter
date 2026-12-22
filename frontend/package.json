@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-app",
+  "name": "frontend",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,27 +9,35 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
+    "test": "vitest run",
     "check": "biome check . --write",
     "format": "biome format . --write",
     "lint": "biome lint ."
   },
   "dependencies": {
+    "@nuxt/fonts": "^1.2.2",
     "@nuxtjs/color-mode": "^4.2.0",
     "@nuxtjs/i18n": "^10.8.0",
+    "@pinia/nuxt": "^1.0.4",
+    "@vueuse/core": "^15.1.0",
+    "@vueuse/nuxt": "^15.1.0",
     "class-variance-authority": "^0.7.1",
-    "pinia": "^4.1.1"
+    "nuxt": "^4.7.1",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
     "@nuxt/devtools": "^4.4.0",
-    "@nuxt/fonts": "^1.2.2",
-    "@pinia/nuxt": "^1.0.4",
+    "@nuxt/test-utils": "^4.5.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@vueuse/nuxt": "^15.1.0",
-    "nuxt": "^4.7.1",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.4"
   }
 }

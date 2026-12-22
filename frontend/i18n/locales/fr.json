@@ -1,7 +1,9 @@
 {
   "HomePage": {
-    "title": "Bienvenue dans",
-    "subtitle": "Une application full-stack moderne construite avec Nuxt 4"
+    "title": "Bienvenue dans {framework} !",
+    "subtitle": "Une application full-stack moderne construite avec Nuxt 4",
+    "apiUp": "L'API est en ligne",
+    "apiDown": "L'API est injoignable"
   },
   "Counter": {
     "title": "Compteur",
@@ -9,10 +11,24 @@
     "decrement": "Décrémenter",
     "incrementAsync": "Incrémenter Async",
     "reset": "Réinitialiser",
-    "count": "Compte",
-    "status": "Statut"
+    "amount": "Quantité",
+    "status": "Statut",
+    "idle": "En attente",
+    "loading": "Chargement",
+    "failed": "Échec"
   },
   "Language": {
     "select": "Sélectionner la Langue"
+  },
+  "ColorMode": {
+    "select": "Sélectionner le Thème",
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "ErrorPage": {
+    "notFound": "Cette page n'existe pas",
+    "generic": "Une erreur s'est produite",
+    "home": "Retour à la page d'accueil"
   }
 }
