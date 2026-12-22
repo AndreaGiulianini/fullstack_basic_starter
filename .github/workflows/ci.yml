@@ -47,6 +47,9 @@ jobs:
   stack:
     name: Stack — API tests & smoke test
     runs-on: ubuntu-latest
+    env:
+      # On some runners GitHub itself uses port 443 (actions/runner-images#15496).
+      HTTPS_PORT: 8443
     steps:
       - uses: actions/checkout@v7
       - name: Prepare environment
