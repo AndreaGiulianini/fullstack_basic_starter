@@ -13,9 +13,10 @@ cd "$(dirname "$0")"
 
 SRC="architecture.d2"
 OUT="architecture.png"
-SVG="$(mktemp -t architecture).svg"
+TMP="$(mktemp -d)"
+SVG="$TMP/architecture.svg"
 SCALE=2
-trap 'rm -f "$SVG"' EXIT
+trap 'rm -rf "$TMP"' EXIT
 
 # Icons are vendored in ./icons, so this needs no network. --bundle inlines
 # them into the SVG as base64 before it is rasterised.
