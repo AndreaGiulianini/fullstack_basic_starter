@@ -1,28 +1,58 @@
+# Base stage with common dependencies
 FROM node:26-slim AS base
-WORKDIR /home/node
-COPY package*.json ./
-ENV PATH=/home/node/node_modules/.bin:$PATH
-ENV NEXT_TELEMETRY_DISABLED=1
-RUN npm ci --no-audit --no-fund && npm cache clean --force
 WORKDIR /home/node/app
-COPY ./ ./
 
-FROM base AS base-remote
-ARG NEXT_PUBLIC_ENVIRONMENT
-RUN echo "NEXT_PUBLIC_ENVIRONMENT=${NEXT_PUBLIC_ENVIRONMENT}" > /home/node/app/.env
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --no-audit --no-fund && npm cache clean --force
+
+# Copy application files
+COPY . .
+
+# =============================================================================
+# Development stage
+# =============================================================================
+FROM base AS image-development
+
+# Expose port
+EXPOSE 3000
+
+# Start development server
+CMD ["npm", "run", "dev"]
+
+# =============================================================================
+# Production build stage
+# =============================================================================
+FROM base AS build-stage
+
 RUN npm run build
 
-FROM base AS image-development
-CMD [ "npm", "run", "dev" ]
-
+# =============================================================================
+# Production stage
+# =============================================================================
 FROM node:26-slim AS image-production
+WORKDIR /home/node/app
+
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-WORKDIR /home/node
-COPY --from=base-remote /home/node/app/.next/standalone ./
-COPY --from=base-remote /home/node/app/.next/static ./app/.next/static
-COPY --from=base-remote /home/node/app/public ./app/public
+
+COPY --from=build-stage --chown=node:node /home/node/app/public ./public
+
+# The server writes its cache here
+RUN mkdir .next && chown node:node .next
+
+# The standalone output only carries the dependencies it needs
+COPY --from=build-stage --chown=node:node /home/node/app/.next/standalone ./
+COPY --from=build-stage --chown=node:node /home/node/app/.next/static ./.next/static
+
 USER node
+
 EXPOSE 3000
-CMD [ "node", "app/server.js" ]
+
+CMD ["node", "server.js"]

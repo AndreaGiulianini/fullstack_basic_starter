@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react'
 import { Provider } from 'react-redux'
-import { makeStore } from '@/redux/store'
+import { makeStore } from '@/lib/store'
 
 export default function Providers({ children }: { children: ReactNode }) {
   const [store] = useState(makeStore)

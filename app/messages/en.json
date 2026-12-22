@@ -1,5 +1,25 @@
 {
   "HomePage": {
-    "title": "Welcome to"
+    "title": "Welcome to <link>Next.js!</link>",
+    "apiLoading": "Checking the API...",
+    "apiOnline": "API health: {status}",
+    "apiOffline": "The API is unreachable"
+  },
+  "Counter": {
+    "decrement": "Decrement value",
+    "increment": "Increment value",
+    "amount": "Set increment amount",
+    "addAmount": "Add Amount",
+    "addAsync": "Add Async",
+    "addIfOdd": "Add if odd",
+    "failed": "The request failed, try again"
+  },
+  "Error": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
+  "NotFound": {
+    "title": "This page does not exist",
+    "home": "Back to the home page"
   }
 }

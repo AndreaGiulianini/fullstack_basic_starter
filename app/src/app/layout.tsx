@@ -1,21 +1,18 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
+import { Geist, Geist_Mono } from 'next/font/google'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale } from 'next-intl/server'
-import type React from 'react'
 import Providers from './providers'
-import '../styles/globals.css'
+import './globals.css'
 
-const geistSans = localFont({
-  src: './fonts/GeistVF.woff',
+const geistSans = Geist({
   variable: '--font-geist-sans',
-  weight: '100 900'
+  subsets: ['latin']
 })
 
-const geistMono = localFont({
-  src: './fonts/GeistMonoVF.woff',
+const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
-  weight: '100 900'
+  subsets: ['latin']
 })
 
 export const metadata: Metadata = {
@@ -23,12 +20,12 @@ export const metadata: Metadata = {
   description: 'Next.js 16 + Fastify 5 fullstack starter'
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
   const locale = await getLocale()
 
   return (
-    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className='antialiased'>
+    <html lang={locale} className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className='flex min-h-full flex-col'>
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>
