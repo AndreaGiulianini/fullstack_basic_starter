@@ -1,0 +1,60 @@
+<h1>Create account</h1>
+
+<div role="alert">
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+</div>
+
+<form [formRoot]="registerForm">
+  <div class="form-group">
+    <label for="email">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="email"
+      aria-describedby="email-error"
+      [attr.aria-invalid]="registerForm.email().touched() && registerForm.email().invalid()"
+      [formField]="registerForm.email"
+    />
+    <app-field-error id="email-error" [field]="registerForm.email" />
+  </div>
+
+  <div class="form-group">
+    <label for="password">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="new-password"
+      aria-describedby="password-error"
+      [attr.aria-invalid]="registerForm.password().touched() && registerForm.password().invalid()"
+      [formField]="registerForm.password"
+    />
+    <app-field-error id="password-error" [field]="registerForm.password" />
+  </div>
+
+  <div class="form-group">
+    <label for="confirmPassword">Confirm password</label>
+    <input
+      id="confirmPassword"
+      type="password"
+      autocomplete="new-password"
+      aria-describedby="confirmPassword-error"
+      [attr.aria-invalid]="
+        registerForm.confirmPassword().touched() && registerForm.confirmPassword().invalid()
+      "
+      [formField]="registerForm.confirmPassword"
+    />
+    <app-field-error id="confirmPassword-error" [field]="registerForm.confirmPassword" />
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn-primary" [disabled]="registerForm().submitting()">
+      {{ registerForm().submitting() ? 'Creating account...' : 'Register' }}
+    </button>
+  </div>
+</form>
+
+<div class="links">
+  <p>Already have an account? <a routerLink="/login">Login</a></p>
+</div>

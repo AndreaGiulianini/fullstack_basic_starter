@@ -1,0 +1,11 @@
+:host {
+  display: flex;
+  align-items: center;
+  min-height: 100vh;
+  padding: 1rem;
+  background: var(--gradient);
+}
+
+.card {
+  max-width: 400px;
+}

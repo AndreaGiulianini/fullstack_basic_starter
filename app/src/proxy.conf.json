@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://localhost"
+  },
+  "/reference": {
+    "target": "http://localhost"
+  }
+}

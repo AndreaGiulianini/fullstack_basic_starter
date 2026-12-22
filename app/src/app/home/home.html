@@ -1,0 +1,24 @@
+@if (user(); as user) {
+  <div class="card">
+    @if (user.image) {
+      <img [src]="user.image" alt="" width="96" height="96" />
+    }
+    <h1>Welcome{{ user.name ? ', ' + user.name : '' }}!</h1>
+    <p>{{ user.email }}</p>
+
+    <dl>
+      <div>
+        <dt>Email</dt>
+        <dd [class.confirmed]="user.emailConfirmed">
+          {{ user.emailConfirmed ? 'Confirmed' : 'Not confirmed' }}
+        </dd>
+      </div>
+      <div>
+        <dt>Member since</dt>
+        <dd>{{ user.createdAt | date: 'longDate' }}</dd>
+      </div>
+    </dl>
+
+    <a routerLink="/profile" class="btn-primary">Edit profile</a>
+  </div>
+}

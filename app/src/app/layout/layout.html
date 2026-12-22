@@ -1,0 +1,18 @@
+<header>
+  <a class="logo" routerLink="/">Fullstack App</a>
+  <nav>
+    <a routerLink="/">Home</a>
+    <a routerLink="/profile">Profile</a>
+    <button type="button" (click)="logout()">Logout</button>
+  </nav>
+</header>
+
+<main>
+  <div role="alert">
+    @if (error()) {
+      <p class="error-message">{{ error() }}</p>
+    }
+  </div>
+
+  <router-outlet />
+</main>

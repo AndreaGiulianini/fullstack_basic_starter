@@ -1,0 +1,45 @@
+.card {
+  text-align: center;
+}
+
+img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+h1 {
+  margin-bottom: 0.5rem;
+}
+
+p {
+  margin: 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0;
+
+  div {
+    padding: 1rem;
+    background: var(--background);
+    border-radius: 8px;
+  }
+}
+
+dt {
+  font-size: 0.875rem;
+  color: var(--text-label);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+
+  &.confirmed {
+    color: var(--success);
+  }
+}

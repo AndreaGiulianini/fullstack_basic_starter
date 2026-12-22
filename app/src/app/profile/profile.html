@@ -1,0 +1,62 @@
+<div class="card">
+  <h1>Edit profile</h1>
+
+  <div role="status">
+    @if (message()) {
+      <p class="success-message">{{ message() }}</p>
+    }
+  </div>
+
+  <div role="alert">
+    @if (error()) {
+      <p class="error-message">{{ error() }}</p>
+    }
+  </div>
+
+  @if (user(); as user) {
+    @if (!user.emailConfirmed) {
+      <div class="unconfirmed">
+        <p>Your address {{ user.email }} is not confirmed yet.</p>
+        <button type="button" class="btn-secondary" (click)="resendConfirmationEmail(user.email)">
+          Send the email again
+        </button>
+      </div>
+    }
+  }
+
+  <form [formRoot]="profileForm">
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input
+        id="name"
+        type="text"
+        autocomplete="name"
+        aria-describedby="name-error"
+        [attr.aria-invalid]="profileForm.name().touched() && profileForm.name().invalid()"
+        [formField]="profileForm.name"
+      />
+      <app-field-error id="name-error" [field]="profileForm.name" />
+    </div>
+
+    <div class="form-group">
+      <label for="image">Profile image URL</label>
+      <input
+        id="image"
+        type="url"
+        autocomplete="photo"
+        placeholder="https://example.com/image.jpg"
+        aria-describedby="image-error"
+        [attr.aria-invalid]="profileForm.image().touched() && profileForm.image().invalid()"
+        [formField]="profileForm.image"
+      />
+      <app-field-error id="image-error" [field]="profileForm.image" />
+    </div>
+
+    <div class="form-actions">
+      <a routerLink="/" class="btn-secondary">Cancel</a>
+      <button type="submit" class="btn-primary" [disabled]="profileForm().submitting()">
+        {{ profileForm().submitting() ? 'Saving...' : 'Save changes' }}
+      </button>
+    </div>
+  </form>
+</div>

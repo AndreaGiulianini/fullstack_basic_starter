@@ -14,7 +14,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 
 # Copy source files
 COPY . .
@@ -26,8 +26,8 @@ FROM base AS development
 
 EXPOSE 4200
 
-# Start Angular dev server
-CMD ["npm", "start"]
+# Start Angular dev server, reachable from outside the container
+CMD ["npm", "start", "--", "--host", "0.0.0.0"]
 
 # -----------------------------------------------------------------------------
 # Build stage - Build for production
@@ -35,24 +35,16 @@ CMD ["npm", "start"]
 FROM base AS build
 
 # Build the Angular application
-RUN npm run build:prod
+RUN npm run build
 
 # -----------------------------------------------------------------------------
-# Production stage - Serve with Node.js static server
+# Production stage - Serve the static files with nginx
 # -----------------------------------------------------------------------------
-FROM node:26-slim AS production
+FROM nginx/nginx-unprivileged:1.30-alpine AS production
 
-WORKDIR /app
-
-# Install a lightweight static file server
-RUN npm install -g serve@14
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Copy built application from build stage
-COPY --from=build /app/dist/fullstack-app/browser ./dist
+COPY --from=build /app/dist/fullstack-app/browser /usr/share/nginx/html
 
 EXPOSE 4200
-
-USER node
-
-# Serve static files with SPA fallback (the Traefik label in compose.yaml points to this port)
-CMD ["serve", "-s", "dist", "-l", "4200"]

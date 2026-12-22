@@ -1,0 +1,158 @@
+// Global styles: the ones of a single component are next to it
+
+:root {
+  --primary: #4f46e5;
+  --gradient: linear-gradient(135deg, #4f46e5 0%, #764ba2 100%);
+  --text: #111827;
+  --text-label: #374151;
+  --text-muted: #6b7280;
+  --background: #f3f4f6;
+  --border: #d1d5db;
+  --error: #b91c1c;
+  --error-background: #fee2e2;
+  --success: #047857;
+  --success-background: #d1fae5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
+    'Helvetica Neue', sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+h1 {
+  margin: 0 0 1.5rem;
+  text-align: center;
+}
+
+a {
+  color: var(--primary);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.card {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 2rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.links {
+  margin-top: 1.5rem;
+  text-align: center;
+  color: var(--text-muted);
+
+  p {
+    margin: 0.5rem 0 0;
+  }
+}
+
+// Forms
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--text-label);
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.5rem;
+
+  > * {
+    flex: 1;
+  }
+}
+
+input:not([type='checkbox']) {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+
+  &[aria-invalid='true'] {
+    border-color: var(--error);
+  }
+}
+
+// Buttons, and the links that look like one
+
+.btn-primary,
+.btn-secondary {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: var(--gradient) border-box;
+  color: white;
+}
+
+.btn-secondary {
+  background: white;
+  border-color: var(--border);
+  color: var(--text-label);
+}
+
+// Messages
+
+.error-message,
+.success-message {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid;
+  border-radius: 4px;
+}
+
+.error-message {
+  background: var(--error-background);
+  color: var(--error);
+}
+
+.success-message {
+  background: var(--success-background);
+  color: var(--success);
+}
