@@ -6,7 +6,7 @@
 vars: {
   d2-config: {
     layout-engine: elk
-    theme-id: 0
+    theme: 0
     pad: 30
   }
 }
@@ -71,7 +71,7 @@ compose: "Docker Compose — development" {
     bold: true
   }
 
-  traefik: "traefik\nTraefik 3.8.0\n:80 · :443 · :8080" {
+  traefik: "traefik\nTraefik 3.8.3\n:80 · :443 · :8080" {
     class: svc
     icon: ./icons/traefik.svg
     style.fill: "#fffaf0"
@@ -105,14 +105,14 @@ compose: "Docker Compose — development" {
       icon: ./icons/valkey.svg
     }
 
-    es: "elasticsearch · 9.5.7 — :9200\nindex api-logs" {
+    es: "elasticsearch · 9.6.0 — :9200\nindex api-logs" {
       class: store
       icon: ./icons/elasticsearch.svg
       style.stroke: "#2f855a"
       style.fill: "#f0fff4"
     }
 
-    kibana: "kibana · 9.5.7 — :5601" {
+    kibana: "kibana · 9.6.0 — :5601" {
       class: svc
       icon: ./icons/kibana.svg
       style.fill: "#f0fff4"
@@ -124,11 +124,11 @@ compose: "Docker Compose — development" {
 browser -> compose.traefik: "1 · GET /api/users/:id\nCookie or Bearer" {class: flow}
 compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
 compose.api -> compose.data.pg: "3 · session lookup\n4 · Drizzle query" {class: flow}
-compose.api -> compose.data.valkey: "4 · cache" {class: flow}
 compose.api -> compose.data.es: "5 · Pino ECS logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
 compose.traefik -> compose.app: "PathPrefix(/) → :3000" {class: infra}
 compose.traefik -> compose.api: "PathPrefix(/reference) → Scalar docs" {class: infra}
 compose.app -> compose.traefik: "SSR · fetch(http://traefik/api/...)" {class: ssr}
+compose.api -> compose.data.valkey: "healthcheck" {class: infra}
 compose.data.kibana -> compose.data.es: "queries" {class: infra}
