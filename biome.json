@@ -1,23 +1,19 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
-    "enabled": false,
+    "enabled": true,
     "clientKind": "git",
-    "useIgnoreFile": false
+    "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!!**/.next",
-      "!!**/node_modules",
-      "!!**/dist",
-      "!!**/build",
-      "!**/*.css",
-      "!**/*.min.js",
-      "!**/*.min.css",
-      "!!**/.output",
-      "!!**/.nuxt"
-    ]
+    "includes": ["api/**", "frontend/**"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 120
   },
   "assist": {
     "actions": {
@@ -31,7 +27,11 @@
   },
   "linter": {
     "enabled": true,
+    "domains": {
+      "vue": "recommended"
+    },
     "rules": {
+      "preset": "recommended",
       "style": {
         "useLiteralEnumMembers": "error",
         "useNodejsImportProtocol": "error",
@@ -56,31 +56,11 @@
         "useConsistentArrayType": "error",
         "noVueOptionsApi": "warn"
       },
-      "a11y": {
-        "useKeyWithClickEvents": "off",
-        "useKeyWithMouseEvents": "off",
-        "useMediaCaption": "warn",
-        "useHeadingContent": "warn",
-        "useAltText": "warn",
-        "useAriaPropsForRole": "warn",
-        "useValidAriaProps": "warn",
-        "useValidAriaValues": "warn",
-        "useValidAnchor": "warn",
-        "useValidLang": "warn"
-      },
       "correctness": {
-        "noUndeclaredVariables": "error",
         "noUnusedImports": "error",
-        "noUnreachable": "error",
         "noUnusedVariables": "error",
         "noUnusedPrivateClassMembers": "error",
-        "noVoidElementsWithChildren": "error",
-        "noVoidTypeReturn": "error",
-        "useExhaustiveDependencies": "error",
-        "useHookAtTopLevel": "off",
-        "noUnusedLabels": "error",
-        "noDuplicateAttributes": "error",
-        "useVueValidVCloak": "warn"
+        "noUnusedLabels": "error"
       },
       "nursery": {
         "useTailwindSortedClasses": "warn"
@@ -90,40 +70,7 @@
         "noExcessiveNestedTestSuites": "warn"
       },
       "suspicious": {
-        "noArrayIndexKey": "warn",
-        "noAssignInExpressions": "warn",
-        "noCatchAssign": "warn",
-        "noClassAssign": "warn",
-        "noCommentText": "warn",
-        "noCompareNegZero": "warn",
-        "noConfusingLabels": "warn",
-        "noControlCharactersInRegex": "warn",
-        "noDebugger": "warn",
-        "noDoubleEquals": "warn",
-        "noDuplicateCase": "warn",
-        "noDuplicateClassMembers": "warn",
-        "noDuplicateJsxProps": "warn",
-        "noDuplicateObjectKeys": "warn",
-        "noEmptyInterface": "warn",
-        "noExplicitAny": "warn",
-        "noExtraNonNullAssertion": "warn",
-        "noFunctionAssign": "warn",
-        "noGlobalAssign": "warn",
-        "noImportAssign": "warn",
-        "noIrregularWhitespace": "warn",
-        "noMisleadingCharacterClass": "warn",
-        "noMisleadingInstantiator": "warn",
-        "noMisrefactoredShorthandAssign": "warn",
-        "noOctalEscape": "warn",
-        "noRedundantUseStrict": "warn",
-        "noSelfCompare": "warn",
-        "noShadowRestrictedNames": "warn",
-        "noSparseArray": "warn",
-        "noUnsafeDeclarationMerging": "warn",
-        "noUnsafeNegation": "warn",
         "noVar": "warn",
-        "noWith": "warn",
-        "useIsArray": "warn",
         "noReturnAssign": "error"
       },
       "performance": {
@@ -131,65 +78,35 @@
       }
     }
   },
-  "formatter": {
-    "enabled": true,
-    "indentStyle": "space",
-    "indentWidth": 2,
-    "lineEnding": "lf",
-    "lineWidth": 120
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.vue"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedVariables": "off"
-          }
-        }
-      }
-    }
-  ],
   "javascript": {
-    "globals": [
-      "useI18n",
-      "useLocaleHead",
-      "useCounterStore",
-      "$fetch",
-      "defineNuxtConfig",
-      "defineEventHandler",
-      "ref",
-      "computed",
-      "watch",
-      "onMounted",
-      "onUnmounted",
-      "useRoute",
-      "useRouter",
-      "navigateTo",
-      "useRuntimeConfig",
-      "useFetch",
-      "useAsyncData",
-      "useLazyFetch",
-      "useLazyAsyncData",
-      "useHead",
-      "useSeoMeta",
-      "useState",
-      "useCookie",
-      "useRequestHeaders",
-      "useNuxtApp",
-      "definePageMeta",
-      "createError",
-      "showError",
-      "clearError"
-    ],
     "formatter": {
-      "indentStyle": "space",
-      "indentWidth": 2,
-      "lineWidth": 120,
       "semicolons": "asNeeded",
       "quoteStyle": "single",
       "jsxQuoteStyle": "single",
       "trailingCommas": "none"
     }
-  }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    },
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true
+  },
+  "overrides": [
+    {
+      "includes": ["**/app/{layouts,pages}/**", "**/app/error.vue"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useVueMultiWordComponentNames": "off"
+          }
+        }
+      }
+    }
+  ]
 }
