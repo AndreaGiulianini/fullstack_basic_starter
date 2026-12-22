@@ -12,7 +12,7 @@ export default async function HomePage() {
       <h1 className='text-4xl font-bold sm:text-6xl'>
         {t.rich('title', {
           link: (chunks) => (
-            <a className='text-primary hover:underline' href='https://nextjs.org'>
+            <a className='underline underline-offset-8' href='https://nextjs.org'>
               {chunks}
             </a>
           )

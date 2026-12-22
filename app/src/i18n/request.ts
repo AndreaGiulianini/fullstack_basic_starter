@@ -1,9 +1,15 @@
+import { notFound } from 'next/navigation'
+import { locale as localeParam } from 'next/root-params'
+import { hasLocale } from 'next-intl'
 import { getRequestConfig } from 'next-intl/server'
+import { routing } from './routing'
 
 export default getRequestConfig(async () => {
-  // Provide a static locale, fetch a user setting,
-  // read from `cookies()`, `headers()`, etc.
-  const locale = 'en'
+  const locale = await localeParam()
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound()
+  }
 
   return {
     locale,

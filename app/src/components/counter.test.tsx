@@ -1,8 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { NextIntlClientProvider } from 'next-intl'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Providers from '@/app/providers'
-import messages from '../../messages/en.json'
+import { renderWithProviders } from '../../test/render'
 import { Counter } from './counter'
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -10,13 +8,7 @@ const count = () => screen.getByRole('status').textContent
 
 describe('Counter', () => {
   beforeEach(() => {
-    render(
-      <NextIntlClientProvider locale='en' messages={messages}>
-        <Providers>
-          <Counter />
-        </Providers>
-      </NextIntlClientProvider>
-    )
+    renderWithProviders(<Counter />)
   })
 
   afterEach(() => {

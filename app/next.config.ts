@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  poweredByHeader: false,
   output: 'standalone',
   turbopack: {
     rules: {
