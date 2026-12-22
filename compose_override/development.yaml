@@ -11,7 +11,7 @@ services:
       TRAEFIK_API_INSECURE: "true" # dashboard on port 8080, without a password
     ports: !override
       - "127.0.0.1:80:80"
-      - "127.0.0.1:443:443"
+      - "127.0.0.1:${HTTPS_PORT:-443}:443"
       - "127.0.0.1:8080:8080"
 
   app:
