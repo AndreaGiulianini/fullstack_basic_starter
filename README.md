@@ -17,7 +17,8 @@ A comprehensive, production-ready full-stack starter template designed for moder
 - **[PHP 8.6](https://www.php.net/)** - Modern PHP runtime
 - **[FrankenPHP](https://frankenphp.dev/)** - Modern PHP application server (built on Caddy)
 - **[Laravel Octane](https://laravel.com/docs/octane)** - Keeps the application booted between requests, in production
-- **[Laravel Sanctum](https://laravel.com/docs/sanctum)** - API bearer-token authentication
+- **[Laravel Fortify](https://laravel.com/docs/fortify)** - Registration, login and password reset
+- **[Laravel Sanctum](https://laravel.com/docs/sanctum)** - Authenticates the frontend with its session cookie
 - **[Eloquent ORM](https://laravel.com/docs/eloquent)** - Expressive database ORM with migrations
 - **[Monolog](https://github.com/Seldaek/monolog)** - Structured logging, shipped to Elasticsearch
 - **[Scramble](https://scramble.dedoc.co/)** - Auto-generated OpenAPI documentation for Laravel
@@ -32,8 +33,8 @@ A comprehensive, production-ready full-stack starter template designed for moder
 ### **Code Quality & Development**
 - **[TypeScript](https://www.typescriptlang.org/)** - Static type checking in the frontend
 - **[Biome](https://biomejs.dev/)** - Ultra-fast formatter and linter for the frontend
-- **[Laravel Pint](https://laravel.com/docs/pint)** - Code style of the API
-- **[PHPUnit](https://phpunit.de/)** - Tests of the API
+- **[Laravel Pint](https://laravel.com/docs/pint)** and **[Larastan](https://github.com/larastan/larastan)** - Code style and static analysis of the API
+- **[Vitest](https://vitest.dev/)** and **[PHPUnit](https://phpunit.de/)** - Tests of the frontend and of the API
 - **Multi-stage Docker builds** - Optimized container images
 - **Hot reloading** - Fast development experience
 
@@ -47,19 +48,19 @@ Everything sits behind **Traefik**, which routes purely by path prefix: `/api` a
 
 The API is served by **FrankenPHP** — a PHP application server built on Caddy — on port 5000. In development every request boots Laravel from the sources (`php_server`); in production **Laravel Octane** keeps the application booted between requests, so avoid keeping request state in static properties or singletons. There is no nginx/php-fpm split and no separate web server container.
 
-**🟠 The numbered path** traces one example client request — an authenticated `GET /api/users/{user}`:
+**🟠 The numbered path** traces one example client request — an authenticated `GET /api/user`:
 
-1. The browser sends the request with `Authorization: Bearer <token>`
+1. The browser sends the request with its session cookie
 2. Traefik matches `PathPrefix(/api)` and forwards it to `api:5000`
-3. The `auth:sanctum` middleware looks up the token in `personal_access_tokens`
+3. The `auth:sanctum` middleware reads the session from Valkey
 4. Eloquent reads the user from Postgres
 5. Monolog ships what the API logs, so far errors and authentication events, to Elasticsearch
 
-The JSON response returns back along the same hops. Valkey is Laravel's cache store, but so far only the healthcheck uses it.
+The JSON response returns back along the same hops.
 
-This is a **stateless token API**: Sanctum issues personal access tokens with a 7-day TTL, there is no `sessions` table, `SESSION_DRIVER=array`, and no CSRF cookie handshake is involved.
+The frontend signs in with a **session cookie**, the way Laravel recommends for a single-page application on the same domain: no token is stored in the browser, and Laravel refuses the changes requested by other sites. For a mobile app or another service, Sanctum also has [API tokens](https://laravel.com/docs/sanctum#api-token-authentication): their table is already in the migrations.
 
-**🟣 The dashed purple arrow** is the one place this stack differs from a plain proxy setup. During the server render, Nuxt's **Nitro server routes** (`frontend/server/api/...`) call the API container *directly* over the Docker network at `http://api:5000`, bypassing Traefik — something only server-side code can do. The browser never reaches those routes: Traefik sends its `/api` requests straight to the API container.
+**🟣 The dashed purple arrow** is the one place this stack differs from a plain proxy setup. During the server render, Nuxt's **Nitro server** (`frontend/server/api/[...].ts`) forwards the `/api` requests to the API container *directly* over the Docker network at `http://api:5000`, bypassing Traefik — something only server-side code can do. The browser never reaches that route: Traefik sends its `/api` requests straight to the API container.
 
 > **Note:** the diagram shows the **development** topology. Postgres, Valkey, Elasticsearch and Kibana are defined in `compose_override/development.yaml` only: in production they are external services.
 
@@ -86,7 +87,7 @@ cd fullstack_basic_starter
 cp .env.placeholder .env
 ```
 
-The placeholder values work as they are for local development. Before a deployment, see [Going to Production](#-going-to-production).
+The placeholder values work as they are for local development, and `start.sh` generates the missing `APP_KEY`. Before a deployment, see [Going to Production](#-going-to-production).
 
 ### **3. Start the Application**
 ```bash
@@ -118,7 +119,7 @@ Without `-w` the containers run the sources copied at build time: after a change
 
 ### **5. Smoke Test**
 ```bash
-# Healthcheck, sign-up, sign-in, protected route, frontend, log shipping
+# Health check, registration, login, protected route, frontend, log shipping
 ./smoke.sh
 ```
 
@@ -129,13 +130,13 @@ Without `-w` the containers run the sources copied at build time: after a change
 | Service | URL | Description |
 |---------|-----|-------------|
 | **Frontend** | [http://localhost](http://localhost) | Nuxt 4 application with Vue 3 |
-| **API** | [http://localhost/api/healthcheck/ping](http://localhost/api/healthcheck/ping) | Laravel REST API (Sanctum auth) |
+| **API** | [http://localhost/api/up](http://localhost/api/up) | Laravel REST API, here its health check |
 | **API Docs** | [http://localhost/reference](http://localhost/reference) | Interactive Scramble (OpenAPI) documentation |
 | **Traefik Dashboard** | [http://localhost:8080](http://localhost:8080) | Routes and services seen by the reverse proxy |
 | **Kibana** | [http://localhost:5601](http://localhost:5601) | Log search and dashboards |
 | **Elasticsearch** | [http://localhost:9200](http://localhost:9200) | Log storage |
 | **PostgreSQL** | `localhost:5432` | Database, with the credentials in `.env` |
-| **Valkey** | `localhost:6379` | Cache, with the password in `.env` |
+| **Valkey** | `localhost:6379` | Sessions and cache, with the password in `.env` |
 
 The last five only exist in development.
 
@@ -146,19 +147,21 @@ The last five only exist in development.
 ```
 fullstack_basic_starter/
 ├── frontend/                # Nuxt 4 frontend application
-│   ├── app/                 # Components, Pinia stores and styles
+│   ├── app/                 # Pages, components, Pinia stores and styles
 │   ├── i18n/locales/        # Translation files
 │   ├── public/              # Static assets
-│   ├── server/              # Server-side API routes
+│   ├── server/api/          # Forwards /api to Laravel during the server render
+│   ├── shared/types/        # Types of the API responses
+│   ├── test/                # Component and end-to-end tests
 │   ├── nuxt.config.ts       # Modules and configuration
 │   └── Dockerfile           # Frontend container configuration
 ├── api/                     # Laravel backend API
-│   ├── app/                 # Controllers, requests, resources, models, providers
+│   ├── app/                 # Fortify actions, controllers, requests, resources, models, providers
 │   ├── bootstrap/app.php    # Routing, middleware and error format
-│   ├── config/              # Framework configuration
+│   ├── config/              # Framework configuration, with fortify.php for the auth routes
 │   ├── database/            # Eloquent migrations, factories and seeders
-│   ├── routes/api.php       # API routes
-│   ├── tests/               # Feature tests
+│   ├── routes/api.php       # API routes, besides the ones of Fortify
+│   ├── tests/               # Feature and unit tests
 │   ├── Caddyfile            # FrankenPHP configuration for development
 │   └── Dockerfile           # Backend container configuration
 ├── backoffice/              # Admin dashboard (future implementation)
@@ -190,7 +193,7 @@ fullstack_basic_starter/
 
 ### **Backend Features**
 - 🚀 **Modern PHP** - Laravel 13 on PHP 8.6, served via FrankenPHP
-- 🔐 **Authentication** - Sanctum bearer tokens and password reset
+- 🔐 **Authentication** - Registration, login with limited attempts and password reset, with cookie sessions
 - 📊 **API Documentation** - Auto-generated OpenAPI via Scramble
 - 🗄️ **Database ORM** - Eloquent ORM with migrations
 - 📝 **Logging** - Monolog shipped to Elasticsearch
@@ -198,7 +201,7 @@ fullstack_basic_starter/
 
 ### **DevOps & Quality**
 - 🐳 **Containerized** - Multi-stage Docker builds
-- 🔍 **Code Quality** - Biome for the frontend, Pint and PHPUnit for the Laravel API
+- 🔍 **Code Quality** - Biome and Vitest for the frontend, Pint, Larastan and PHPUnit for the Laravel API
 - 📈 **Monitoring** - Application logs in Elasticsearch, explored with Kibana
 - 🔄 **Hot Reload** - Vite for the frontend; Laravel reads its sources at every request
 - 🤖 **Continuous Integration** - GitHub Actions checks, builds and smoke-tests every push
@@ -217,22 +220,26 @@ npm run check       # Lint, format and sort the imports, fixing what can be fixe
 npm run lint        # Lint only
 npm run format      # Format only
 npm run typecheck   # Check the types
+npm test            # Run the tests
 ```
 
 **API** — in Docker, so there is no PHP to install:
 
 ```bash
 # Tests: they use an in-memory database, not the one in the stack
-docker exec api php artisan test
+docker compose exec api composer test
+
+# Static analysis
+docker compose exec api composer types:check
 
 # Fix the code style
-docker run --rm -v ./api:/src -w /src api /app/vendor/bin/pint
+docker compose run --rm --no-deps -v ./api:/src -w /src api /app/vendor/bin/pint
 ```
 
 ### **Database Changes**
 ```bash
 # Create a migration in api/database/migrations
-docker run --rm -v ./api/database:/app/database api php artisan make:migration add_phone_to_users_table
+docker compose run --rm --no-deps -v ./api/database:/app/database api php artisan make:migration add_phone_to_users_table
 
 # Edit it, then apply it (without -w, run ./start.sh again first: the container needs the new file)
 ./populate.sh
@@ -261,14 +268,13 @@ docker compose down -v                 # Stop everything and delete the data
 
 `./start.sh -e production` builds the production images and starts Traefik, the frontend and the API. Before a deployment:
 
-1. **Connect the databases** - PostgreSQL, Valkey and Elasticsearch are not included: set `DB_*`, `VALKEY_*` and `ELASTICSEARCH_*` in `.env`. The API reaches Valkey and Elasticsearch without TLS: keep them on a private network. Without `ELASTICSEARCH_HOST` the logs only go to the console.
-2. **Replace the secrets** - Every password in `.env`, and `APP_KEY`, because the one in the template is public (`echo "base64:$(openssl rand -base64 32)"`).
-3. **Set `BASE_URL`** - The public address of the app, used in the password reset links.
-4. **Enable HTTPS** - Passwords and tokens travel with the requests. Traefik already listens on port 443, but it needs a [certificate resolver](https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/); `./letsencrypt` is mounted to store the certificates.
+1. **Connect the databases** - PostgreSQL, Valkey and Elasticsearch are not included: set `DB_*`, `REDIS_*` and `ELASTICSEARCH_*` in `.env`. The API reaches Valkey and Elasticsearch without TLS: keep them on a private network. Without `ELASTICSEARCH_HOST` the logs only go to the console.
+2. **Replace the passwords** - All the ones in `.env`. `APP_KEY` is already unique: `start.sh` generated it. Changing it later signs everyone out.
+3. **Set `APP_URL`** - The public address of the app: Sanctum accepts the session cookie only from there, and the password reset links lead there.
+4. **Enable HTTPS** - Passwords and session cookies travel with the requests. Traefik already listens on port 443, but it needs a [certificate resolver](https://doc.traefik.io/traefik/reference/install-configuration/tls/certificate-resolvers/acme/); `./letsencrypt` is mounted to store the certificates.
 5. **Send the emails** - Password reset links are only logged, in development: pass the `MAIL_*` variables of a [mail provider](https://laravel.com/docs/mail) to the `api` service in `compose.yaml`.
 6. **Apply the migrations** - Run `./populate.sh` after every deployment that adds one.
-7. **Decide who reads the API docs** - `/reference` is public: the `viewApiDocs` gate is in `api/app/Providers/AppServiceProvider.php`.
-8. **Limit the sign-in attempts** - The API accepts any number of them: add the [`throttle` middleware](https://laravel.com/docs/routing#rate-limiting) to the auth routes in `api/routes/api.php`.
+7. **Decide who reads the API docs** - `/reference` is public: the `viewApiDocs` gate is in `api/app/Providers/ScrambleServiceProvider.php`.
 
 ---
 
@@ -279,12 +285,12 @@ This project is perfect for learning modern web development concepts:
 1. **Database Transactions** - Implement with [Laravel database transactions](https://laravel.com/docs/database#database-transactions)
 2. **Admin Dashboard** - Build a backoffice with user management
 3. **Real-time Features** - Add WebSocket support
-4. **Testing** - Extend the feature tests of the API and add the first ones to the frontend
-5. **Advanced Auth** - OAuth providers, 2FA, etc.
+4. **Testing** - Extend the tests of the API and of the frontend
+5. **Advanced Auth** - Email verification, 2FA and passkeys are [features of Fortify](https://laravel.com/docs/fortify), to turn on in `api/config/fortify.php`
 
 ## **🚀 Future Enhancements**
 
-- [ ] **Frontend Testing Suite** - Jest/Vitest integration
+- [ ] **Authentication Pages** - Registration, login and `/reset-password`, where the emailed link leads: the API is ready for them
 - [ ] **Continuous Deployment** - Publish and deploy the images from GitHub Actions
 - [ ] **Real-time Features** - WebSocket support
 - [ ] **Advanced Monitoring** - APM and metrics

@@ -56,7 +56,7 @@ classes: {
 
 browser: "Browser\nhttp://localhost" {
   class: svc
-  icon: ./icons/browser.svg
+  icon: ./icons/browser.svg {near: bottom-center}
   style.fill: "#f7fafc"
 }
 
@@ -73,18 +73,18 @@ compose: "Docker Compose — development" {
 
   traefik: "traefik\nTraefik 3.8.3\n:80 · :443 · :8080" {
     class: svc
-    icon: ./icons/traefik.svg
+    icon: ./icons/traefik.svg {near: bottom-center}
     style.fill: "#fffaf0"
   }
 
   app: "frontend · Nuxt 4.7 — :3000\nVue 3 · Nitro server routes · Pinia\n@nuxtjs/i18n (en·it·es·fr) · Tailwind" {
     class: svc
-    icon: ./icons/nuxt.svg
+    icon: ./icons/nuxt.svg {near: bottom-center}
   }
 
-  api: "api · Laravel 13 — :5000\nFrankenPHP (PHP 8.6) · Octane in production\nEloquent · Sanctum tokens\nMonolog logs · Scramble OpenAPI" {
+  api: "api · Laravel 13 — :5000\nFrankenPHP (PHP 8.6) · Octane in production\nEloquent · Fortify · Sanctum\nMonolog logs · Scramble OpenAPI" {
     class: svc
-    icon: ./icons/laravel.svg
+    icon: ./icons/laravel.svg {near: bottom-center}
   }
 
   data: "Stateful services — defined in compose_override/development.yaml" {
@@ -95,40 +95,40 @@ compose: "Docker Compose — development" {
       font-size: 13
     }
 
-    pg: "postgres_db · Postgres 19.0 — :5432\nusers · personal_access_tokens\npassword_reset_tokens" {
+    pg: "postgres_db · Postgres 19.0 — :5432\nusers · password_reset_tokens" {
       class: store
-      icon: ./icons/postgresql.svg
+      icon: ./icons/postgresql.svg {near: bottom-center}
     }
 
-    valkey: "valkey · Valkey 9 — :6379\ncache via predis" {
+    valkey: "valkey · Valkey 9 — :6379\nsessions · cache" {
       class: store
-      icon: ./icons/valkey.svg
+      icon: ./icons/valkey.svg {near: bottom-center}
     }
 
     es: "elasticsearch · 9.6.0 — :9200\nindex api-logs" {
       class: store
-      icon: ./icons/elasticsearch.svg
+      icon: ./icons/elasticsearch.svg {near: bottom-center}
       style.stroke: "#2f855a"
       style.fill: "#f0fff4"
     }
 
     kibana: "kibana · 9.6.0 — :5601" {
       class: svc
-      icon: ./icons/kibana.svg
+      icon: ./icons/kibana.svg {near: bottom-center}
       style.fill: "#f0fff4"
     }
   }
 }
 
-# ── Example client request: authenticated GET /api/users/{user} ──────────────
-browser -> compose.traefik: "1 · GET /api/users/{user}\nAuthorization: Bearer <token>" {class: flow}
+# ── Example client request: authenticated GET /api/user ─────────────────────
+browser -> compose.traefik: "1 · GET /api/user\nSession cookie" {class: flow}
 compose.traefik -> compose.api: "2 · PathPrefix(/api) → api:5000" {class: flow}
-compose.api -> compose.data.pg: "3 · auth:sanctum resolves token\n4 · Eloquent reads the user" {class: flow}
+compose.api -> compose.data.valkey: "3 · auth:sanctum reads the session" {class: flow}
+compose.api -> compose.data.pg: "4 · Eloquent reads the user" {class: flow}
 compose.api -> compose.data.es: "5 · Monolog ships the logs" {class: flow}
 
 # ── Static topology ────────────────────────────────────────────────────────
 compose.traefik -> compose.app: "PathPrefix(/) → :3000" {class: infra}
 compose.traefik -> compose.api: "PathPrefix(/reference) → Scramble docs" {class: infra}
-compose.app -> compose.api: "Nitro BFF route — server only\nfetch(http://api:5000/...) · bypasses Traefik" {class: ssr}
-compose.api -> compose.data.valkey: "healthcheck" {class: infra}
+compose.app -> compose.api: "SSR · Nitro forwards /api\nhttp://api:5000 · bypasses Traefik" {class: ssr}
 compose.data.kibana -> compose.data.es: "queries" {class: infra}
