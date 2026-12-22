@@ -1,5 +1,11 @@
-private
+# Local env files
 .env
-docker-compose.override.yml
+.env.*
+!.env.placeholder
+
+# TLS certificates written by Traefik
 letsencrypt
-lastpass
+
+# Misc
+.DS_Store
+.idea

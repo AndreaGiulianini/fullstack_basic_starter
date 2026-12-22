@@ -1,5 +1,19 @@
 {
-    "biome.configurationPath": "biome.json",
-    "biome.suggestInstallingGlobally": true,
-    "biome.lsp.bin": "./api/node_modules/.bin/biome", //TODO: fix
+  "files.watcherExclude": {
+    "**/routeTree.gen.ts": true
+  },
+  "search.exclude": {
+    "**/routeTree.gen.ts": true
+  },
+  "files.readonlyInclude": {
+    "**/routeTree.gen.ts": true
+  },
+  "biome.lsp.bin": {
+    "darwin-arm64": "./app/node_modules/@biomejs/cli-darwin-arm64/biome",
+    "darwin-x64": "./app/node_modules/@biomejs/cli-darwin-x64/biome",
+    "linux-arm64": "./app/node_modules/@biomejs/cli-linux-arm64/biome",
+    "linux-x64": "./app/node_modules/@biomejs/cli-linux-x64/biome",
+    "win32-arm64": "./app/node_modules/@biomejs/cli-win32-arm64/biome.exe",
+    "win32-x64": "./app/node_modules/@biomejs/cli-win32-x64/biome.exe"
   }
+}

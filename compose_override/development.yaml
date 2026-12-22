@@ -25,8 +25,6 @@ services:
           target: /home/node/app
         - action: rebuild
           path: ./app/package.json
-    depends_on:
-      - postgres_db
 
   api:
     develop:
@@ -46,7 +44,6 @@ services:
 
   postgres_db:
     image: "postgres:19.0"
-    container_name: postgres_db
     environment:
       POSTGRES_USER: "${DB_USER}"
       POSTGRES_PASSWORD: "${DB_PASS}"
@@ -63,7 +60,6 @@ services:
 
   valkey:
     image: "valkey/valkey:9"
-    container_name: valkey
     command: valkey-server --port 6379 --cluster-enabled no --requirepass ${VALKEY_PASS}
     restart: unless-stopped
     ports:
@@ -73,7 +69,6 @@ services:
 
   elasticsearch:
     image: "docker.elastic.co/elasticsearch/elasticsearch:9.6.0"
-    container_name: elasticsearch
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -90,7 +85,6 @@ services:
 
   kibana:
     image: "docker.elastic.co/kibana/kibana:9.6.0"
-    container_name: kibana
     environment:
       - "ELASTICSEARCH_HOSTS=http://${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"
       - xpack.security.enabled=false
