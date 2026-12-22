@@ -1,7 +1,7 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
+import { App } from './app';
 import { appConfig } from './app.config';
 import { User } from './auth/user';
 
@@ -28,25 +28,48 @@ export async function openPage(url: string, user?: User) {
     .expectOne('/api/v1/users/me')
     .flush(user ?? null, user ? {} : { status: 401, statusText: 'Unauthorized' });
 
-  const harness = await RouterTestingHarness.create(url);
-  const page: HTMLElement = harness.fixture.nativeElement;
+  const fixture = TestBed.createComponent(App);
+  const page: HTMLElement = fixture.nativeElement;
+  const router = TestBed.inject(Router);
+
+  /**
+   * Waits until the application has nothing left to do. The API is fine when the home page asks
+   */
+  const whenStable = () =>
+    vi.waitFor(
+      () => {
+        http.match('/api/health/ready').forEach((request) => request.flush('Healthy'));
+        expect(fixture.isStable()).toBe(true);
+      },
+      { interval: 5 },
+    );
+
+  await router.navigateByUrl(url);
+  await whenStable();
 
   return {
     http,
     page,
-    router: TestBed.inject(Router),
-    whenStable: () => harness.fixture.whenStable(),
+    router,
+    whenStable,
 
     /**
-     * Writes the values in the fields with these ids, then submits the form
+     * The text of the first element that matches
      */
-    submitForm(values: Record<string, string> = {}): void {
-      for (const [id, value] of Object.entries(values)) {
-        const field = page.querySelector<HTMLInputElement>(`#${id}`)!;
+    textOf: (selector: string) => page.querySelector(selector)?.textContent.trim(),
+
+    /**
+     * Writes the values in the fields with these labels, then submits the form
+     */
+    async submitForm(values: Record<string, string> = {}): Promise<void> {
+      for (const [text, value] of Object.entries(values)) {
+        const label = [...page.querySelectorAll('label')].find((l) => l.textContent === text)!;
+        const field = label.control as HTMLInputElement;
         field.value = value;
         field.dispatchEvent(new Event('input'));
       }
       page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+      await fixture.whenStable();
     },
   };
 }

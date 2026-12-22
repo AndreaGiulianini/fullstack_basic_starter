@@ -1,14 +1,13 @@
-import { DatePipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Auth } from '../auth/auth';
+import { httpResource } from '@angular/common/http';
+import { Component } from '@angular/core';
+import { CounterPanel } from '../counter/counter-panel';
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, RouterLink],
+  imports: [CounterPanel],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
-  protected readonly user = inject(Auth).user;
+  protected readonly health = httpResource.text(() => '/api/health/ready');
 }

@@ -1,0 +1,27 @@
+<header>
+  <a class="logo" routerLink="/">Fullstack Basic Starter</a>
+
+  <app-theme-switcher />
+  <app-language-switcher />
+
+  <nav>
+    @if (user(); as user) {
+      <a routerLink="/profile">
+        @if (user.image) {
+          <img class="avatar" [src]="user.image" alt="" />
+        } @else {
+          <span class="avatar">{{ (user.name || user.email).charAt(0).toUpperCase() }}</span>
+        }
+        <span class="name">{{ user.name || user.email }}</span>
+      </a>
+      <button type="button" class="btn-secondary" (click)="logout()">
+        <ng-container i18n="@@header.logout">Logout</ng-container>
+      </button>
+    } @else {
+      <a routerLink="/login" i18n="@@header.login">Login</a>
+      <a routerLink="/register" class="btn-primary" i18n="@@header.register">Register</a>
+    }
+  </nav>
+</header>
+
+<p class="error" role="alert">{{ error() }}</p>

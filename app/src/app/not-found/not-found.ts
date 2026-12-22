@@ -5,16 +5,12 @@ import { RouterLink } from '@angular/router';
   selector: 'app-not-found',
   imports: [RouterLink],
   template: `
-    <main class="card">
-      <h1>Page not found</h1>
-      <div class="links">
-        <a routerLink="/">Back to home</a>
-      </div>
-    </main>
+    <h1 i18n="@@notFound.title">This page does not exist</h1>
+    <a routerLink="/" i18n="@@notFound.home">Back to the home page</a>
   `,
   styles: `
-    .card {
-      margin: 2rem auto;
+    :host {
+      text-align: center;
     }
   `,
 })

@@ -1,28 +1,30 @@
-import { Component, inject, input, signal } from '@angular/core';
-import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
+import {
+  afterNextRender,
+  Component,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
+import { apply, form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { problemOf } from '../../forms/api-errors';
-import { FieldError } from '../../forms/field-error';
+import { errorMessage, problemOf, TOO_MANY_ATTEMPTS } from '../../forms/api-errors';
 import { focusFirstError } from '../../forms/focus-first-error';
+import { FormStatus } from '../../forms/form-status';
+import { emailSchema, REQUIRED } from '../../forms/schemas';
+import { TextField } from '../../forms/text-field';
 import { Auth } from '../auth';
-
-/**
- * The reasons that the API gives for refusing a login
- */
-const LOGIN_ERRORS: Record<string, string | undefined> = {
-  Failed: 'Wrong email or password',
-  LockedOut: 'Too many attempts: try again in a few minutes',
-};
 
 @Component({
   selector: 'app-login',
-  imports: [FieldError, FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, FormStatus, RouterLink, TextField],
   templateUrl: './login.html',
-  styleUrl: './login.scss',
 })
 export class Login {
   private auth = inject(Auth);
+  private injector = inject(Injector);
   private router = inject(Router);
 
   /**
@@ -32,28 +34,69 @@ export class Login {
 
   protected readonly error = signal('');
 
+  private readonly credentials = signal({ email: '', password: '', rememberMe: false, code: '' });
+
+  /**
+   * True after the right password of a user with the two-factor authentication, until the email
+   * changes
+   */
+  protected readonly asksForCode = linkedSignal({
+    source: () => this.credentials().email,
+    computation: () => false,
+  });
+
   protected readonly loginForm = form(
-    signal({ email: '', password: '', rememberMe: false }),
+    this.credentials,
     (path) => {
-      required(path.email, { message: 'Email is required' });
-      email(path.email, { message: 'Invalid email format' });
-      required(path.password, { message: 'Password is required' });
+      apply(path.email, emailSchema);
+      required(path.password, { message: REQUIRED });
+      required(path.code, { message: REQUIRED, when: () => this.asksForCode() });
     },
     {
+      name: 'login',
       submission: {
         action: async (field) => {
-          const { email, password, rememberMe } = field().value();
           this.error.set('');
           try {
-            await firstValueFrom(this.auth.login(email, password, rememberMe));
+            await firstValueFrom(this.auth.login(field().value()));
             await this.router.navigateByUrl(this.returnUrl() ?? '/');
           } catch (error) {
-            const reason = problemOf(error).detail ?? '';
-            this.error.set(LOGIN_ERRORS[reason] ?? 'Login failed, try again');
+            this.explain(error);
           }
         },
         onInvalid: focusFirstError,
       },
     },
   );
+
+  private explain(error: unknown): void {
+    switch (problemOf(error).detail) {
+      case 'RequiresTwoFactor':
+        this.askForCode();
+        break;
+      case 'Failed':
+        this.error.set(
+          this.asksForCode()
+            ? $localize`:@@login.wrongCode:Wrong code`
+            : $localize`:@@login.wrongCredentials:Wrong email or password`,
+        );
+        break;
+      case 'LockedOut':
+        this.error.set(TOO_MANY_ATTEMPTS);
+        break;
+      default:
+        this.error.set(errorMessage(error));
+    }
+  }
+
+  /**
+   * Shows the field of the code, without errors yet, and moves the focus to it
+   */
+  private askForCode(): void {
+    const code = this.loginForm.code();
+
+    this.asksForCode.set(true);
+    code.reset();
+    afterNextRender(() => code.focusBoundControl(), { injector: this.injector });
+  }
 }

@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { FieldTree, ValidationError } from '@angular/forms/signals';
 
 /**
  * The body of the errors of the API (RFC 9457)
@@ -9,23 +8,17 @@ interface ProblemDetails {
   errors?: Record<string, string[]>;
 }
 
+export const TOO_MANY_ATTEMPTS = $localize`:@@form.tooManyAttempts:Too many attempts: try again in a few minutes`;
+
 export function problemOf(error: unknown): ProblemDetails {
   return (error instanceof HttpErrorResponse && error.error) || {};
 }
 
 /**
- * The validation errors of the API, ready to be returned by the action of a form
- *
- * The API names them after a property or, for the accounts, after the rule that failed
- * (PasswordTooShort): `fieldOf` tells which field shows them, if there is one
+ * The message for the errors that a form has no message of its own for
  */
-export function fieldErrors(
-  error: unknown,
-  fieldOf: (name: string) => FieldTree<unknown> | undefined,
-): ValidationError.WithFieldTree[] {
-  return Object.entries(problemOf(error).errors ?? {}).flatMap(([name, messages]) => {
-    const fieldTree = fieldOf(name);
-
-    return fieldTree ? messages.map((message) => ({ kind: name, message, fieldTree })) : [];
-  });
+export function errorMessage(error: unknown): string {
+  return error instanceof HttpErrorResponse && error.status === 429
+    ? TOO_MANY_ATTEMPTS
+    : $localize`:@@form.failed:Something went wrong, try again`;
 }

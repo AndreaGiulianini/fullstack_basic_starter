@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "extract-i18n": "ng extract-i18n && prettier --write src/locale/messages.json",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -17,6 +18,7 @@
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
     "@angular/forms": "^22.3.4",
+    "@angular/localize": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
     "rxjs": "^7.8.2",

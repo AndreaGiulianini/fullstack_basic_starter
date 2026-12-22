@@ -1,51 +1,46 @@
-<h1>Login</h1>
+<div class="card">
+  <h1 i18n="@@login.title">Login</h1>
 
-<div role="alert">
-  @if (error()) {
-    <p class="error-message">{{ error() }}</p>
-  }
-</div>
-
-<form [formRoot]="loginForm">
-  <div class="form-group">
-    <label for="email">Email</label>
-    <input
-      id="email"
+  <form [formRoot]="loginForm">
+    <app-text-field
+      label="Email"
+      i18n-label="@@form.email"
       type="email"
       autocomplete="email"
-      aria-describedby="email-error"
-      [attr.aria-invalid]="loginForm.email().touched() && loginForm.email().invalid()"
       [formField]="loginForm.email"
     />
-    <app-field-error id="email-error" [field]="loginForm.email" />
-  </div>
-
-  <div class="form-group">
-    <label for="password">Password</label>
-    <input
-      id="password"
+    <app-text-field
+      label="Password"
+      i18n-label="@@form.password"
       type="password"
       autocomplete="current-password"
-      aria-describedby="password-error"
-      [attr.aria-invalid]="loginForm.password().touched() && loginForm.password().invalid()"
       [formField]="loginForm.password"
     />
-    <app-field-error id="password-error" [field]="loginForm.password" />
-  </div>
+    @if (asksForCode()) {
+      <app-text-field
+        label="Code of the authenticator app, or a recovery code"
+        i18n-label="@@login.code"
+        autocomplete="one-time-code"
+        [formField]="loginForm.code"
+      />
+    }
 
-  <label class="checkbox">
-    <input type="checkbox" [formField]="loginForm.rememberMe" />
-    Remember me
-  </label>
+    <label class="checkbox">
+      <input type="checkbox" [formField]="loginForm.rememberMe" />
+      <span i18n="@@login.rememberMe">Remember me</span>
+    </label>
 
-  <div class="form-actions">
+    <app-form-status [error]="error()" />
     <button type="submit" class="btn-primary" [disabled]="loginForm().submitting()">
-      {{ loginForm().submitting() ? 'Logging in...' : 'Login' }}
+      <ng-container i18n="@@login.submit">Login</ng-container>
     </button>
-  </div>
-</form>
+  </form>
 
-<div class="links">
-  <a routerLink="/forgot-password">Forgot password?</a>
-  <p>Don't have an account? <a routerLink="/register">Register</a></p>
+  <div class="links">
+    <a routerLink="/forgot-password" i18n="@@login.forgotPassword">Forgot password?</a>
+    <p>
+      <ng-container i18n="@@login.noAccount">Don't have an account?</ng-container>&ngsp;
+      <a routerLink="/register" i18n="@@header.register">Register</a>
+    </p>
+  </div>
 </div>

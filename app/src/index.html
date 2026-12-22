@@ -2,10 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Fullstack App</title>
+    <title>Fullstack Basic Starter</title>
+    <meta
+      name="description"
+      content="A modern full-stack application built with Angular and ASP.NET Core"
+    />
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      // The theme that the user has chosen (see theme-switcher.ts), before the page appears
+      document.documentElement.style.colorScheme = localStorage.getItem('theme') ?? '';
+    </script>
   </head>
   <body>
     <app-root></app-root>

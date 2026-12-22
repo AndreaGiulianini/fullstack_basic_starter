@@ -14,8 +14,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     tap({
       error: (error: HttpErrorResponse) => {
-        // Signed out, a 401 is an expected answer (wrong password, no session yet)
-        if (error.status === 401 && auth.isAuthenticated()) {
+        // Signed out, a 401 is an expected answer (wrong password, no session yet). It is also the
+        // one of Identity to a confirmation link that has expired
+        const isExpected = !auth.isAuthenticated() || req.url.endsWith('/confirmEmail');
+
+        if (error.status === 401 && !isExpected) {
           auth.endSession();
           router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
         }

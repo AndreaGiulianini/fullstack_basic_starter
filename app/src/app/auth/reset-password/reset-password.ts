@@ -1,16 +1,17 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { apply, form, FormField, FormRoot, validate } from '@angular/forms/signals';
+import { apply, form, FormField, FormRoot } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { fieldErrors, problemOf } from '../../forms/api-errors';
-import { FieldError } from '../../forms/field-error';
+import { errorMessage, problemOf } from '../../forms/api-errors';
 import { focusFirstError } from '../../forms/focus-first-error';
+import { FormStatus } from '../../forms/form-status';
+import { newPasswordSchema, repeats } from '../../forms/schemas';
+import { TextField } from '../../forms/text-field';
 import { Auth } from '../auth';
-import { newPasswordSchema } from '../new-password';
 
 @Component({
   selector: 'app-reset-password',
-  imports: [FieldError, FormField, FormRoot, RouterLink],
+  imports: [FormField, FormRoot, FormStatus, RouterLink, TextField],
   templateUrl: './reset-password.html',
 })
 export class ResetPassword {
@@ -23,44 +24,32 @@ export class ResetPassword {
   readonly code = input<string>();
 
   protected readonly error = signal('');
-  protected readonly submitted = signal(false);
+  protected readonly success = signal('');
 
   protected readonly resetForm = form(
     signal({ newPassword: '', confirmPassword: '' }),
     (path) => {
       apply(path.newPassword, newPasswordSchema);
-      validate(path.confirmPassword, ({ value, valueOf }) =>
-        value() === valueOf(path.newPassword)
-          ? undefined
-          : { kind: 'passwordMismatch', message: 'Passwords do not match' },
-      );
+      repeats(path.confirmPassword, path.newPassword);
     },
     {
+      name: 'reset-password',
       submission: {
         action: async (field) => {
+          const { newPassword } = field().value();
           this.error.set('');
+          this.success.set('');
           try {
             await firstValueFrom(
-              this.auth.resetPassword(
-                this.email() ?? '',
-                this.code() ?? '',
-                field().value().newPassword,
-              ),
+              this.auth.resetPassword(this.email() ?? '', this.code() ?? '', newPassword),
             );
-            this.submitted.set(true);
-            return;
+            this.success.set($localize`:@@resetPassword.changed:Your password has been changed.`);
           } catch (error) {
-            const errors = fieldErrors(error, (rule) =>
-              rule.startsWith('Password') ? field.newPassword : undefined,
+            this.error.set(
+              problemOf(error).errors?.['InvalidToken']
+                ? $localize`:@@resetPassword.invalidLink:This link has expired or was already used: ask for a new one.`
+                : errorMessage(error),
             );
-            if (errors.length === 0) {
-              this.error.set(
-                problemOf(error).errors?.['InvalidToken']
-                  ? 'This link has expired or was already used: ask for a new one'
-                  : 'Failed to save the password, try again',
-              );
-            }
-            return errors;
           }
         },
         onInvalid: focusFirstError,

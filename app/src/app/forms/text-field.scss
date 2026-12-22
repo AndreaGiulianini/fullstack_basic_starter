@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: var(--text-label);
+}
+
+input {
+  width: 100%;
+  padding: 0.75rem;
+
+  &[aria-invalid='true'] {
+    border-color: var(--error);
+  }
+}
+
+p {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--error);
+}

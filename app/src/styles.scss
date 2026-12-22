@@ -1,17 +1,21 @@
 // Global styles: the ones of a single component are next to it
 
+// The first value is for the light theme, the second one for the dark theme (see theme-switcher.ts)
 :root {
-  --primary: #4f46e5;
+  color-scheme: light dark;
+
+  --primary: light-dark(#4f46e5, #a5b4fc);
   --gradient: linear-gradient(135deg, #4f46e5 0%, #764ba2 100%);
-  --text: #111827;
-  --text-label: #374151;
-  --text-muted: #6b7280;
-  --background: #f3f4f6;
-  --border: #d1d5db;
-  --error: #b91c1c;
-  --error-background: #fee2e2;
-  --success: #047857;
-  --success-background: #d1fae5;
+  --text: light-dark(#111827, #f9fafb);
+  --text-label: light-dark(#374151, #d1d5db);
+  --text-muted: light-dark(#4b5563, #9ca3af);
+  --background: light-dark(#f3f4f6, #111827);
+  --surface: light-dark(#ffffff, #1f2937);
+  --border: light-dark(#d1d5db, #4b5563);
+  --error: light-dark(#b91c1c, #fca5a5);
+  --error-background: light-dark(#fee2e2, #450a0a);
+  --success: light-dark(#047857, #6ee7b7);
+  --success-background: light-dark(#d1fae5, #022c22);
 }
 
 *,
@@ -40,8 +44,22 @@ a {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
+}
+
+input:not([type='checkbox']),
+select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: inherit;
+  background: var(--surface);
+}
+
+select {
+  padding: 0.375rem 0.5rem;
+  cursor: pointer;
 }
 
 :focus-visible {
@@ -51,55 +69,33 @@ input {
 
 .card {
   width: 100%;
-  max-width: 500px;
+  max-width: 28rem;
   margin: 0 auto;
   padding: 2rem;
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+
+  form .btn-primary {
+    width: 100%;
+  }
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  color: var(--text-label);
 }
 
 .links {
-  margin-top: 1.5rem;
+  margin: 1.5rem 0 0;
   text-align: center;
   color: var(--text-muted);
 
   p {
     margin: 0.5rem 0 0;
-  }
-}
-
-// Forms
-
-.form-group {
-  margin-bottom: 1rem;
-}
-
-label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: var(--text-label);
-}
-
-.form-actions {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1.5rem;
-
-  > * {
-    flex: 1;
-  }
-}
-
-input:not([type='checkbox']) {
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-
-  &[aria-invalid='true'] {
-    border-color: var(--error);
   }
 }
 
@@ -132,27 +128,7 @@ input:not([type='checkbox']) {
 }
 
 .btn-secondary {
-  background: white;
+  background: var(--surface);
   border-color: var(--border);
   color: var(--text-label);
-}
-
-// Messages
-
-.error-message,
-.success-message {
-  margin: 0 0 1rem;
-  padding: 0.75rem;
-  border: 1px solid;
-  border-radius: 4px;
-}
-
-.error-message {
-  background: var(--error-background);
-  color: var(--error);
-}
-
-.success-message {
-  background: var(--success-background);
-  color: var(--success);
 }

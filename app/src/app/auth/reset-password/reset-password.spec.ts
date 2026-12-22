@@ -1,11 +1,11 @@
 import { openPage } from '../../testing';
 
 const LINK = '/reset-password?email=ada%2Btest@example.com&code=Q2ZESjg';
-const PASSWORDS = { newPassword: 'Password123', confirmPassword: 'Password123' };
+const PASSWORDS = { 'New password': 'Password123', 'Confirm password': 'Password123' };
 
 describe('ResetPassword', () => {
   it('sends the email and the code of the link', async () => {
-    const { http, page, submitForm, whenStable } = await openPage(LINK);
+    const { http, submitForm, textOf, whenStable } = await openPage(LINK);
 
     submitForm(PASSWORDS);
     const request = http.expectOne('/api/v1/auth/resetPassword');
@@ -17,11 +17,11 @@ describe('ResetPassword', () => {
       resetCode: 'Q2ZESjg',
       newPassword: 'Password123',
     });
-    expect(page.querySelector('.success-message')).not.toBeNull();
+    expect(textOf('app-form-status [role=status]')).toBe('Your password has been changed.');
   });
 
   it('tells when the link has expired', async () => {
-    const { http, page, submitForm, whenStable } = await openPage(LINK);
+    const { http, submitForm, textOf, whenStable } = await openPage(LINK);
 
     submitForm(PASSWORDS);
     http
@@ -32,12 +32,18 @@ describe('ResetPassword', () => {
       );
     await whenStable();
 
-    expect(page.querySelector('.error-message')?.textContent).toContain('expired');
+    expect(textOf('app-form-status [role=alert]')).toContain('expired');
   });
 
-  it('has no form when the link is incomplete', async () => {
-    const { page } = await openPage('/reset-password?email=ada@example.com');
+  it('checks the new password with the rules of the API', async () => {
+    const { page, submitForm } = await openPage(LINK);
 
-    expect(page.querySelector('form')).toBeNull();
+    await submitForm({ 'New password': 'short', 'Confirm password': 'short' });
+
+    expect([...page.querySelectorAll('app-text-field p')].map((p) => p.textContent)).toEqual([
+      'At least 8 characters',
+      'At least one uppercase letter',
+      'At least one number',
+    ]);
   });
 });

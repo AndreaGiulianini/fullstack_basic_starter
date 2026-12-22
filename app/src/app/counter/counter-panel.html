@@ -1,0 +1,49 @@
+<div class="row">
+  <button
+    type="button"
+    class="btn-primary"
+    aria-label="Decrement"
+    i18n-aria-label="@@counter.decrement"
+    (click)="counter.add(-1)"
+  >
+    -
+  </button>
+  <span class="count">{{ counter.count() }}</span>
+  <button
+    type="button"
+    class="btn-primary"
+    aria-label="Increment"
+    i18n-aria-label="@@counter.increment"
+    (click)="counter.add(1)"
+  >
+    +
+  </button>
+</div>
+
+<div class="row">
+  <input
+    #amount
+    name="amount"
+    type="number"
+    min="0"
+    value="2"
+    aria-label="Amount"
+    i18n-aria-label="@@counter.amount"
+  />
+  <button type="button" class="btn-primary" (click)="counter.add(amount.valueAsNumber || 0)">
+    <ng-container i18n="@@counter.increment">Increment</ng-container>
+  </button>
+  <button
+    type="button"
+    class="btn-primary"
+    [disabled]="counter.status() === 'loading'"
+    (click)="counter.addAsync(amount.valueAsNumber || 0)"
+  >
+    <ng-container i18n="@@counter.incrementAsync">Increment Async</ng-container>
+  </button>
+  <button type="button" class="btn-primary" (click)="counter.reset()">
+    <ng-container i18n="@@counter.reset">Reset</ng-container>
+  </button>
+</div>
+
+<p role="status"><ng-container i18n="@@counter.status">Status</ng-container>: {{ status() }}</p>

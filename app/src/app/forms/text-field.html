@@ -1,0 +1,20 @@
+<label [for]="name()">{{ label() }}</label>
+<input
+  #input
+  [id]="name()"
+  [name]="name()"
+  [type]="type()"
+  [autocomplete]="autocomplete()"
+  [value]="value()"
+  [attr.maxlength]="maxLength()"
+  [attr.aria-required]="required()"
+  [attr.aria-invalid]="shownErrors().length > 0"
+  [attr.aria-describedby]="name() + '-errors'"
+  (input)="value.set(input.value)"
+  (blur)="touch.emit()"
+/>
+<div [id]="name() + '-errors'" role="alert">
+  @for (error of shownErrors(); track error.message) {
+    <p>{{ error.message }}</p>
+  }
+</div>

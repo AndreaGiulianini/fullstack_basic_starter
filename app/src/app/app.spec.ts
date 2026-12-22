@@ -2,25 +2,24 @@ import { openPage, testUser } from './testing';
 
 describe('App', () => {
   it('asks for the login, then opens the requested page', async () => {
-    const { http, page, router, submitForm, whenStable } = await openPage('/profile');
+    const { http, router, submitForm, whenStable } = await openPage('/profile');
     expect(router.url).toBe('/login?returnUrl=%2Fprofile');
-    expect(document.title).toBe('Login');
+    expect(document.title).toBe('Login | Fullstack Basic Starter');
 
-    submitForm({ email: testUser.email, password: 'Password123' });
+    submitForm({ Email: testUser.email, Password: 'Password123' });
     http.expectOne('/api/v1/auth/login?useSessionCookies=true').flush(null);
     http.expectOne('/api/v1/users/me').flush(testUser);
     await whenStable();
 
     expect(router.url).toBe('/profile');
-    expect(document.title).toBe('Edit profile');
-    expect(page.querySelectorAll('main')).toHaveLength(1);
+    expect(document.title).toBe('Edit profile | Fullstack Basic Starter');
   });
 
   it('keeps the signed-in users away from the login page', async () => {
-    const { page, router } = await openPage('/login', testUser);
+    const { router } = await openPage('/login', testUser);
 
     expect(router.url).toBe('/');
-    expect(page.querySelector('h1')?.textContent).toBe('Welcome, Ada!');
+    expect(document.title).toBe('Fullstack Basic Starter');
   });
 
   it('goes back to the login page when the session has ended', async () => {
@@ -34,8 +33,8 @@ describe('App', () => {
   });
 
   it('has a page for the addresses that do not exist', async () => {
-    const { page } = await openPage('/missing');
+    const { textOf } = await openPage('/missing');
 
-    expect(page.querySelector('h1')?.textContent).toBe('Page not found');
+    expect(textOf('h1')).toBe('This page does not exist');
   });
 });

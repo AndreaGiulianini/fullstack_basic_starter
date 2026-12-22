@@ -1,63 +1,56 @@
-import { Component, inject, signal } from '@angular/core';
-import { form, FormField, FormRoot, maxLength, pattern } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { booleanAttribute, Component, inject, input, signal } from '@angular/core';
+import { apply, form, FormField, FormRoot, maxLength, pattern } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { Auth } from '../auth/auth';
-import { fieldErrors } from '../forms/api-errors';
-import { FieldError } from '../forms/field-error';
+import { errorMessage } from '../forms/api-errors';
 import { focusFirstError } from '../forms/focus-first-error';
+import { FormStatus } from '../forms/form-status';
+import { nameSchema } from '../forms/schemas';
+import { TextField } from '../forms/text-field';
+import { EmailConfirmation } from './email-confirmation';
 
 @Component({
   selector: 'app-profile',
-  imports: [FieldError, FormField, FormRoot, RouterLink],
+  imports: [EmailConfirmation, FormField, FormRoot, FormStatus, TextField],
   templateUrl: './profile.html',
-  styleUrl: './profile.scss',
 })
 export class Profile {
   private auth = inject(Auth);
 
+  /**
+   * True after a confirmation link that is no longer valid: the router reads it from the address
+   */
+  readonly invalidLink = input(false, { transform: booleanAttribute });
+
   protected readonly user = this.auth.user;
-  protected readonly message = signal('');
   protected readonly error = signal('');
+  protected readonly success = signal('');
 
   protected readonly profileForm = form(
     signal({ name: this.user()?.name ?? '', image: this.user()?.image ?? '' }),
     (path) => {
-      maxLength(path.name, 100, { message: 'Maximum 100 characters' });
-      maxLength(path.image, 2048, { message: 'Maximum 2048 characters' });
-      pattern(path.image, /^https?:\/\//, { message: 'Start with http:// or https://' });
+      apply(path.name, nameSchema);
+      maxLength(path.image, 2048);
+      pattern(path.image, /^https?:\/\/./, {
+        message: $localize`:@@profile.invalidImage:Enter an address that starts with http:// or https://`,
+      });
     },
     {
+      name: 'profile',
       submission: {
         action: async (field) => {
           const { name, image } = field().value();
-          this.message.set('');
           this.error.set('');
+          this.success.set('');
           try {
-            await firstValueFrom(
-              this.auth.updateProfile({ name: name || null, image: image || null }),
-            );
-            this.message.set('Profile updated successfully');
-            return;
+            await firstValueFrom(this.auth.updateProfile({ name, image: image || null }));
+            this.success.set($localize`:@@profile.saved:Profile updated successfully`);
           } catch (error) {
-            const errors = fieldErrors(error, (property) =>
-              property === 'Name' ? field.name : field.image,
-            );
-            if (errors.length === 0) this.error.set('Failed to update the profile, try again');
-            return errors;
+            this.error.set(errorMessage(error));
           }
         },
         onInvalid: focusFirstError,
       },
     },
   );
-
-  protected resendConfirmationEmail(email: string): void {
-    this.message.set('');
-    this.error.set('');
-    this.auth.resendConfirmationEmail(email).subscribe({
-      next: () => this.message.set('Email sent: open its link to confirm your address'),
-      error: () => this.error.set('Failed to send the email, try again'),
-    });
-  }
 }
