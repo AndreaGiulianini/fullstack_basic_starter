@@ -16,9 +16,11 @@ pass() { echo "  ok  $*"; }
 
 echo "Smoke test against ${BASE_URL}${API_PREFIX}"
 
-# The api needs a moment after `up`; give it 2 minutes before giving up.
+# The api needs a moment after `up`; give it 2 minutes before giving up. Until
+# Traefik finds it, the frontend answers in its place, but never with a 401.
 for _ in $(seq 1 60); do
-  curl -sf -o /dev/null "${BASE_URL}${API_PREFIX}/healthcheck/ping" 2>/dev/null && break
+  code=$(curl -s -o /dev/null -w '%{http_code}' "${BASE_URL}${API_PREFIX}/users/0" || true)
+  [ "$code" = "401" ] && break
   sleep 2
 done
 curl -sf -H 'Accept: application/json' "${BASE_URL}${API_PREFIX}/healthcheck/ping" -o "$body" || fail "healthcheck unreachable"
