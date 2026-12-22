@@ -2,9 +2,8 @@ FROM node:26-slim AS base
 WORKDIR /home/node
 COPY package*.json ./
 ENV PATH=/home/node/node_modules/.bin:$PATH
-RUN npm install --no-audit --loglevel info && npm cache clean --force
-RUN npx next telemetry disable
-RUN npx next telemetry status
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm ci --no-audit --no-fund && npm cache clean --force
 WORKDIR /home/node/app
 COPY ./ ./
 
