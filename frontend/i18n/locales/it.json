@@ -1,4 +1,18 @@
 {
+  "Header": {
+    "login": "Accedi",
+    "register": "Registrati",
+    "logout": "Esci"
+  },
+  "Language": {
+    "select": "Seleziona Lingua"
+  },
+  "ColorMode": {
+    "select": "Seleziona Tema",
+    "system": "Sistema",
+    "light": "Chiaro",
+    "dark": "Scuro"
+  },
   "HomePage": {
     "title": "Benvenuto in {framework}!",
     "subtitle": "Un'applicazione full-stack moderna costruita con Nuxt 4",
@@ -17,14 +31,54 @@
     "loading": "Caricamento",
     "failed": "Fallito"
   },
-  "Language": {
-    "select": "Seleziona Lingua"
+  "Form": {
+    "name": "Nome",
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Conferma la password",
+    "passwordMismatch": "Le password non coincidono",
+    "passwordTooLong": "La password può avere al massimo 100 caratteri",
+    "tooManyAttempts": "Troppi tentativi: aspetta un minuto e riprova",
+    "invalid": "Controlla i dati inseriti e riprova",
+    "failed": "Qualcosa è andato storto, riprova"
   },
-  "ColorMode": {
-    "select": "Seleziona Tema",
-    "system": "Sistema",
-    "light": "Chiaro",
-    "dark": "Scuro"
+  "Login": {
+    "title": "Accedi",
+    "rememberMe": "Ricordami",
+    "forgotPassword": "Password dimenticata?",
+    "submit": "Accedi",
+    "wrongCredentials": "Email o password errata",
+    "noAccount": "Non hai un account?"
+  },
+  "Register": {
+    "title": "Crea un account",
+    "submit": "Crea account",
+    "emailTaken": "Questo indirizzo email ha già un account",
+    "hasAccount": "Hai già un account?"
+  },
+  "ForgotPassword": {
+    "title": "Password dimenticata",
+    "description": "Inserisci il tuo indirizzo email: ti invieremo un link per reimpostare la password.",
+    "submit": "Invia il link",
+    "sent": "Se l'indirizzo appartiene a un account, è stato inviato un link per reimpostare la password.",
+    "back": "Torna all'accesso"
+  },
+  "ResetPassword": {
+    "title": "Reimposta la password",
+    "newPassword": "Nuova password",
+    "submit": "Salva la password",
+    "changed": "La password è stata cambiata.",
+    "invalidLink": "Questo link è scaduto o è già stato usato: richiedine uno nuovo."
+  },
+  "Profile": {
+    "title": "Modifica il profilo",
+    "image": "URL dell'immagine del profilo",
+    "submit": "Salva le modifiche",
+    "saved": "Profilo aggiornato",
+    "unconfirmed": "Il tuo indirizzo {email} non è ancora confermato.",
+    "invalidLink": "Il link per confermare {email} non è più valido.",
+    "resend": "Invia di nuovo l'email",
+    "resent": "Email inviata: apri il suo link per confermare l'indirizzo"
   },
   "ErrorPage": {
     "notFound": "Questa pagina non esiste",

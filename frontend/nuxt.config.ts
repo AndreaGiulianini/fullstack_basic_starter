@@ -4,14 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-21',
   devtools: { enabled: true },
-  modules: ['@nuxtjs/i18n', '@pinia/nuxt', '@nuxtjs/color-mode', '@nuxt/fonts', '@vueuse/nuxt'],
+  modules: ['@nuxtjs/i18n', '@pinia/nuxt', '@nuxtjs/color-mode', '@nuxt/fonts'],
   css: ['~/assets/css/main.css'],
-
-  app: {
-    head: {
-      title: 'Fullstack Basic Starter'
-    }
-  },
 
   runtimeConfig: {
     // Address of the API for the server render, set by NUXT_API_URL

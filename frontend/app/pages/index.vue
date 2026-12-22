@@ -3,7 +3,7 @@
     <!-- biome-ignore lint/a11y/noHeaderScope: here it is a prop of I18nT, not the attribute of a table header -->
     <I18nT keypath="HomePage.title" scope="global" tag="h1" class="mb-4 text-4xl font-bold">
       <template #framework>
-        <a href="https://nuxt.com" class="text-primary hover:underline" target="_blank" rel="noopener noreferrer">Nuxt</a>
+        <a href="https://nuxt.com" class="underline underline-offset-8" target="_blank" rel="noopener noreferrer">Nuxt</a>
       </template>
     </I18nT>
 
@@ -17,8 +17,6 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
-
-useSeoMeta({ description: () => t('HomePage.subtitle') })
 
 // Fetched during the server render and reused by the browser on hydration
 const { error } = await useFetch<HealthResponse>('/api/health')

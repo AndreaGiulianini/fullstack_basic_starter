@@ -1,5 +1,5 @@
 import { defineEventHandler, proxyRequest } from 'h3'
 
-// During the server render, /api requests go straight to the API container.
-// The browser gets here only without Traefik, for example with `npm run dev` on the host
+// During the server render, the /api requests go straight to the API container.
+// Those of the browser do not get here: Traefik sends them to the API by itself
 export default defineEventHandler((event) => proxyRequest(event, useRuntimeConfig(event).apiUrl + event.path))

@@ -3,7 +3,7 @@
     v-model="$colorMode.preference"
     name="color-mode"
     :aria-label="t('ColorMode.select')"
-    class="cursor-pointer rounded-md border bg-background px-3 py-2 text-foreground"
+    class="h-9 cursor-pointer rounded-md border bg-background px-3 text-sm text-foreground"
   >
     <option v-for="mode in ['system', 'light', 'dark']" :key="mode" :value="mode">{{ t(`ColorMode.${mode}`) }}</option>
   </select>
