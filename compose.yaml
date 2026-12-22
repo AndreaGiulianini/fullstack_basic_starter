@@ -24,9 +24,14 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.routers.frontend.rule=PathPrefix(`/`)
+      - traefik.http.routers.frontend.middlewares=security-headers,compress
       - traefik.http.services.frontend.loadbalancer.server.port=3000
+      # Other sites cannot show the pages in a frame, and the browser does not guess the type of a file.
+      - traefik.http.middlewares.security-headers.headers.customframeoptionsvalue=SAMEORIGIN
+      - traefik.http.middlewares.security-headers.headers.contenttypenosniff=true
+      # Nitro does not compress its answers.
+      - traefik.http.middlewares.compress.compress=true
     environment:
-      TZ: Europe/Rome
       NUXT_API_URL: "http://api:5000"
     restart: unless-stopped
 
@@ -36,9 +41,14 @@ services:
       target: "image-${ENV}"
     labels:
       - traefik.enable=true
-      - traefik.http.routers.api.rule=PathPrefix(`/api`)
-      - traefik.http.routers.reference.rule=PathPrefix(`/reference`)
+      - traefik.http.routers.api.rule=PathPrefix(`/api/`)
+      - traefik.http.routers.api.middlewares=security-headers
+      - traefik.http.routers.reference.rule=Path(`/reference`) || PathPrefix(`/reference/`)
+      - traefik.http.routers.reference.middlewares=security-headers
       - traefik.http.services.api.loadbalancer.server.port=5000
+      # The same headers as the frontend, written again: Traefik forgets the labels of a stopped container.
+      - traefik.http.middlewares.security-headers.headers.customframeoptionsvalue=SAMEORIGIN
+      - traefik.http.middlewares.security-headers.headers.contenttypenosniff=true
     environment:
       APP_KEY: "${APP_KEY}"
       APP_URL: "${APP_URL}"

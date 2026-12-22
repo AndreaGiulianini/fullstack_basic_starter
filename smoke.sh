@@ -29,15 +29,23 @@ expect() {
   pass "$method $path returned $code"
 }
 
+# Count the logs that the API has sent to Elasticsearch.
+count_logs() {
+  curl -s "${ES_URL}/api-logs/_count" | sed -n 's/.*"count":\([0-9]*\).*/\1/p' || true
+}
+
 echo "Smoke test against ${BASE_URL}"
 
 # The containers need a moment after `up`; give them 2 minutes before giving up. /reference tells
 # when Traefik reaches the API: before that, /api goes through the frontend, which forwards it.
 for _ in $(seq 1 60); do
-  [ "$(request "${BASE_URL}/reference")" = "200" ] && break
+  case "$(request "${BASE_URL}/reference")" in 200|403) break ;; esac
   sleep 2
 done
 expect 200 GET /api/up
+
+# The logs sent before this test do not count.
+[ "${SKIP_ES:-0}" = "1" ] || logs_before=$(count_logs)
 
 email="smoke-$(date +%s)@example.com"
 password="Smoke-Test-${RANDOM}${RANDOM}"
@@ -52,20 +60,29 @@ expect 401 GET /api/user
 expect 200 POST /api/login -d "{$credentials}"
 expect 200 GET /api/user
 
-expect 200 GET /reference
 expect 200 GET /
+# The frontend asks the API for the user of the cookie, and writes the page on the server
+expect 200 GET /profile
+grep -q "$email" "$body" || fail "GET /profile did not show the new user"
 
-# Elasticsearch takes a while to show the first logs. In production it is an external service.
+# A deployment may keep the API docs for itself.
+if [ "${SKIP_DOCS:-0}" = "1" ]; then
+  echo "  skip  API docs (SKIP_DOCS=1)"
+else
+  expect 200 GET /reference
+fi
+
+# Elasticsearch takes a while to show the new logs. In production it is an external service.
 if [ "${SKIP_ES:-0}" = "1" ]; then
   echo "  skip  logs in Elasticsearch (SKIP_ES=1)"
 else
   for _ in $(seq 1 30); do
-    count=$(curl -s "${ES_URL}/api-logs/_count" | sed -n 's/.*"count":\([0-9]*\).*/\1/p' || true)
-    [ "${count:-0}" -gt 0 ] && break
+    logs=$(count_logs)
+    [ "${logs:-0}" -gt "${logs_before:-0}" ] && break
     sleep 4
   done
-  [ "${count:-0}" -gt 0 ] || fail "no logs in Elasticsearch"
-  pass "$count logs in Elasticsearch"
+  [ "${logs:-0}" -gt "${logs_before:-0}" ] || fail "no new logs in Elasticsearch"
+  pass "$((logs - ${logs_before:-0})) new logs in Elasticsearch"
 fi
 
 echo "Smoke test passed."
