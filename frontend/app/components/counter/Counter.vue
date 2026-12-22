@@ -1,61 +1,38 @@
 <template>
   <div class="flex items-center justify-center gap-2">
-    <button 
-      class="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-      :aria-label="t('Counter.decrement')" 
-      @click="counter.decrement()"
-    >
-      -
-    </button>
+    <Button :aria-label="t('Counter.decrement')" @click="counter.decrement()">-</Button>
 
     <span class="text-2xl font-bold">{{ counter.count }}</span>
 
-    <button 
-      class="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-      :aria-label="t('Counter.increment')" 
-      @click="counter.increment()"
-    >
-      +
-    </button>
+    <Button :aria-label="t('Counter.increment')" @click="counter.increment()">+</Button>
   </div>
-  
-  <div class="flex items-center justify-center gap-2 mt-4">
+
+  <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
     <input
       v-model.number="incrementAmount"
       class="w-20 px-2 py-1 border rounded text-center"
       :aria-label="t('Counter.count')"
       type="number"
     />
-    <button 
-      class="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-      @click="counter.incrementByAmount(incrementAmount)"
-    >
+    <Button @click="counter.incrementByAmount(incrementAmount || 0)">
       {{ t('Counter.increment') }}
-    </button>
-    <button 
-      class="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-      @click="counter.incrementAsync(incrementAmount)"
-    >
+    </Button>
+    <Button @click="counter.incrementAsync(incrementAmount || 0)">
       {{ t('Counter.incrementAsync') }}
-    </button>
-    <button 
-      class="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
-      @click="counter.reset()"
-    >
+    </Button>
+    <Button @click="counter.reset()">
       {{ t('Counter.reset') }}
-    </button>
+    </Button>
   </div>
-  
+
   <div class="mt-4 text-center text-sm text-muted-foreground">
     {{ t('Counter.status') }}: {{ counter.status }}
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useCounterStore } from '../../../stores/counter'
-
 const { t } = useI18n()
 const counter = useCounterStore()
+// v-model.number sets it to '' when the field is empty
 const incrementAmount = ref(2)
 </script>

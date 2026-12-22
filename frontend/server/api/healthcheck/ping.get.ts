@@ -1,14 +1,11 @@
-export default defineEventHandler(async (_event) => {
-  try {
-    // Only server side can fetch the API calling directly dockerized services
-    const response = await fetch('http://api:5000/api/healthcheck/ping')
-    const data = await response.json()
-    return data
-  } catch (error) {
-    return {
-      status: 'error',
-      message: `Failed to connect to API: ${error}`,
-      timestamp: new Date().toISOString()
-    }
-  }
-})
+interface HealthcheckResponse {
+  success: boolean
+  message: string
+}
+
+// The browser never reaches this route: Traefik sends /api to the API container.
+// It serves the server render, which can call that container directly
+export default defineEventHandler(
+  (event): Promise<HealthcheckResponse> =>
+    $fetch<HealthcheckResponse>('/api/healthcheck/ping', { baseURL: useRuntimeConfig(event).apiUrl })
+)

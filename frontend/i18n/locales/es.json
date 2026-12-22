@@ -1,0 +1,18 @@
+{
+  "HomePage": {
+    "title": "Bienvenido a",
+    "subtitle": "Una aplicación full-stack moderna construida con Nuxt 4"
+  },
+  "Counter": {
+    "title": "Contador",
+    "increment": "Incrementar",
+    "decrement": "Decrementar",
+    "incrementAsync": "Incrementar Async",
+    "reset": "Resetear",
+    "count": "Conteo",
+    "status": "Estado"
+  },
+  "Language": {
+    "select": "Seleccionar Idioma"
+  }
+}
