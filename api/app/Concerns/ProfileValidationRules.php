@@ -33,6 +33,16 @@ trait ProfileValidationRules
     }
 
     /**
+     * Get the validation rules used to validate the address of the user images.
+     *
+     * @return array<int, ValidationRule|array<mixed>|string>
+     */
+    protected function imageRules(): array
+    {
+        return ['nullable', 'url:http,https', 'max:2048'];
+    }
+
+    /**
      * Get the validation rules used to validate user emails.
      *
      * @return array<int, Unique|ValidationRule|array<mixed>|string>

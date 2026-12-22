@@ -56,17 +56,19 @@ class PasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
     }
 
-    public function test_password_can_not_be_reset_with_an_invalid_token(): void
+    public function test_an_invalid_token_does_not_tell_who_has_an_account(): void
     {
         $user = User::factory()->create();
-
-        $response = $this->postJson('/api/reset-password', [
+        $reset = fn (string $email) => $this->postJson('/api/reset-password', [
             'token' => 'invalid-token',
-            'email' => $user->email,
+            'email' => $email,
             'password' => 'new-password',
             'password_confirmation' => 'new-password',
         ]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors('email');
+        $known = $reset($user->email)->assertUnprocessable()->assertJsonValidationErrors('email');
+        $unknown = $reset('nobody@example.com')->assertUnprocessable();
+
+        $this->assertSame($known->json(), $unknown->json());
     }
 }

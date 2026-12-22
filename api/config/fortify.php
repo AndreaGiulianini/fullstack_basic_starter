@@ -75,6 +75,10 @@ return [
 
     'home' => '/',
 
+    'redirects' => [
+        'email-verification' => '/profile',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Fortify Routes Prefix / Subdomain
@@ -101,7 +105,7 @@ return [
     |
     */
 
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:auth'],
 
     /*
     |--------------------------------------------------------------------------
@@ -145,6 +149,7 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
+        Features::emailVerification(),
     ],
 
 ];

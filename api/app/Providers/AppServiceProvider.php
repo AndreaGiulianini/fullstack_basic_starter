@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -40,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
     private function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // The links in the emails lead to the public address, whatever host a request declares.
+        URL::useOrigin(config('app.url'));
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

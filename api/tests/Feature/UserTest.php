@@ -30,22 +30,40 @@ class UserTest extends TestCase
             ->assertJsonMissingPath('data.password');
     }
 
-    public function test_users_can_change_their_name(): void
+    public function test_users_can_change_their_profile(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->patchJson('/api/user', ['name' => 'New Name']);
+        $response = $this->actingAs($user)->patchJson('/api/user', [
+            'name' => 'New Name',
+            'image' => 'https://example.com/image.png',
+        ]);
 
-        $response->assertOk()->assertJsonPath('data.name', 'New Name');
+        $response->assertOk()
+            ->assertJsonPath('data.name', 'New Name')
+            ->assertJsonPath('data.image', 'https://example.com/image.png');
         $this->assertSame('New Name', $user->refresh()->name);
     }
 
-    public function test_the_name_is_required(): void
+    public function test_users_can_remove_their_image(): void
+    {
+        $user = User::factory()->create(['image' => 'https://example.com/image.png']);
+
+        $response = $this->actingAs($user)->patchJson('/api/user', ['image' => null]);
+
+        $response->assertOk()->assertJsonPath('data.name', $user->name);
+        $this->assertNull($user->refresh()->image);
+    }
+
+    public function test_the_profile_is_validated(): void
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->patchJson('/api/user', ['name' => '']);
+        $response = $this->actingAs($user)->patchJson('/api/user', [
+            'name' => '',
+            'image' => 'javascript:alert(1)',
+        ]);
 
-        $response->assertUnprocessable()->assertJsonValidationErrors('name');
+        $response->assertUnprocessable()->assertJsonValidationErrors(['name', 'image']);
     }
 }

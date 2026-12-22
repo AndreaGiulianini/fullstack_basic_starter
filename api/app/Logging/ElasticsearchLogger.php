@@ -13,7 +13,7 @@ class ElasticsearchLogger
     /**
      * Create a Monolog logger that ships to Elasticsearch (index `api-logs`).
      * Wrapped in WhatFailureGroupHandler, and with short timeouts, so an ES outage
-     * neither breaks a request nor holds it.
+     * does not break a request, nor hold it for more than a moment.
      *
      * @param  array<string, mixed>  $config
      */

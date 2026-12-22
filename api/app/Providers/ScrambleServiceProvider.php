@@ -63,24 +63,31 @@ class ScrambleServiceProvider extends ServiceProvider
             ])
             ->preferPatchMethod()
             ->withOperationTransformers(function (Operation $operation, RouteInfo $routeInfo): void {
-                // Scramble does not find the fields of this route by itself: they are in CreateNewUser.
-                if ($routeInfo->route->named('register.store')) {
-                    $operation->addRequestBodyObject($this->registrationBody());
+                // Scramble does not find all the fields of these routes: some are in the actions of Fortify.
+                $fields = match ($routeInfo->route->getName()) {
+                    'register.store' => ['name', 'email', 'password', 'password_confirmation'],
+                    'password.update' => ['token', 'email', 'password', 'password_confirmation'],
+                    default => null,
+                };
+
+                if ($fields) {
+                    $operation->addRequestBodyObject($this->requestBody($fields));
                 }
             });
     }
 
     /**
-     * Describe the fields of the registration.
+     * Describe a request made of texts, all of them required.
+     *
+     * @param  list<string>  $fields
      */
-    private function registrationBody(): RequestBodyObject
+    private function requestBody(array $fields): RequestBodyObject
     {
-        $body = (new ObjectType)
-            ->addProperty('name', new StringType)
-            ->addProperty('email', (new StringType)->format('email'))
-            ->addProperty('password', new StringType)
-            ->addProperty('password_confirmation', new StringType)
-            ->setRequired(['name', 'email', 'password', 'password_confirmation']);
+        $body = (new ObjectType)->setRequired($fields);
+
+        foreach ($fields as $field) {
+            $body->addProperty($field, $field === 'email' ? (new StringType)->format('email') : new StringType);
+        }
 
         return RequestBodyObject::make()->required()->setContent('application/json', Schema::fromType($body));
     }

@@ -141,7 +141,8 @@ return [
     ],
 
     'flush' => [
-        //
+        // After a failure the Elasticsearch client gives up: with a new one, the next request logs again.
+        'log',
     ],
 
     /*

@@ -1,10 +1,6 @@
 {
 	frankenphp
 	auto_https off
-	# Trust the Traefik reverse proxy in front of us.
-	servers {
-		trusted_proxies static private_ranges
-	}
 }
 
 :5000 {

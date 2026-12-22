@@ -48,6 +48,15 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', $credentials)->assertTooManyRequests();
     }
 
+    public function test_users_who_are_logged_in_can_not_send_the_forms_of_the_guests(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson('/api/login')->assertRedirect('/api/user');
+        $this->postJson('/api/register')->assertConflict();
+        $this->postJson('/api/reset-password')->assertConflict();
+    }
+
     public function test_users_can_log_out(): void
     {
         $user = User::factory()->create();

@@ -18,7 +18,8 @@ class UpdateUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => $this->nameRules(),
+            'name' => ['sometimes', ...$this->nameRules()],
+            'image' => $this->imageRules(),
         ];
     }
 }

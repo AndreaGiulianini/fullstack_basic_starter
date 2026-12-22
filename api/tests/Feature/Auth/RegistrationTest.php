@@ -36,6 +36,15 @@ class RegistrationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_nobody_can_register_in_bulk(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->postJson('/api/register')->assertUnprocessable();
+        }
+
+        $this->postJson('/api/register')->assertTooManyRequests();
+    }
+
     public function test_emails_are_unique_whatever_their_case(): void
     {
         User::factory()->create(['email' => 'test@example.com']);
